@@ -278,6 +278,15 @@ textarea.feedback-field {
   color: var(--error);
 }
 
+.feedback-hp {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
 /* Utility classes */
 .hidden { display: none !important; }
 .inline-block { display: inline-block; }

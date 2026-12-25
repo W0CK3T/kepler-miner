@@ -16,7 +16,7 @@
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
   <link rel="apple-touch-icon" href="./icon.svg" />
   <link rel="manifest" href="./manifest.json" />
-  <link rel="stylesheet" href="./styles.css?v=1.0.5" />
+  <link rel="stylesheet" href="./styles.css?v=1.0.6" />
 </head>
 <body class="bg-[var(--background)] text-[var(--foreground)] antialiased">
   <div id="app" class="h-full max-w-md mx-auto flex flex-col border-x border-[var(--border)] bg-[var(--background)] relative">
@@ -175,9 +175,10 @@
         </div>
 
         <form id="feedback-form" class="space-y-3" novalidate>
+          <input id="feedback-hp" name="website" type="text" tabindex="-1" autocomplete="off" aria-hidden="true" class="feedback-hp" />
           <div>
-            <label for="feedback-name" class="feedback-label">Name / Username</label>
-            <input id="feedback-name" type="text" maxlength="40" autocomplete="nickname" placeholder="e.g. StarPilot42" class="feedback-field" />
+            <label for="feedback-name" class="feedback-label">Name / Username (optional)</label>
+            <input id="feedback-name" type="text" maxlength="40" autocomplete="nickname" placeholder="Optional — e.g. StarPilot42" class="feedback-field" />
           </div>
           <div>
             <div class="flex items-center justify-between">
@@ -223,14 +224,17 @@
        - Free Respec so players can test different builds anytime!
     ===================================================================== */
 
-    const APP_VERSION = "1.0.5";
+    const APP_VERSION = "1.0.6";
     const SAVE_VERSION = 7;
-    // Optional: paste a Formspree / Web3Forms endpoint URL here for silent in-app submission.
-    // Leave empty to let players submit via pre-filled GitHub Issue or Copy Feedback.
+    // Public Google Apps Script Web App "/exec" URL (see FEEDBACK_SETUP.md).
+    // Contains NO private credentials, Sheet IDs, or admin access.
     const FEEDBACK_ENDPOINT = "";
     const FEEDBACK_REPO_ISSUES = "https://github.com/W0CK3T/kepler-miner/issues/new";
     const FEEDBACK_LOG_KEY = "kepler_feedback_log";
     const FEEDBACK_NAME_KEY = "kepler_feedback_name";
+    const FEEDBACK_META_KEY = "kepler_feedback_meta";
+    const FEEDBACK_COOLDOWN_MS = 30 * 1000;
+    const FEEDBACK_DUP_WINDOW_MS = 10 * 60 * 1000;
     // Permanent save key — DO NOT rename across updates so player progress stays intact!
     const SAVE_KEY = "kepler_system_v7";
     const SAVE_BACKUP_KEY = "kepler_system_v7_backup";
@@ -2097,42 +2101,80 @@
       }
     });
 
+    let feedbackSending = false;
+
+    function createSubmissionId() {
+      if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+      return `fb_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+    }
+
+    function readFeedbackMeta() {
+      try {
+        const raw = localStorage.getItem(FEEDBACK_META_KEY);
+        return raw ? JSON.parse(raw) : {};
+      } catch {
+        return {};
+      }
+    }
+
+    function writeFeedbackMeta(meta) {
+      try { localStorage.setItem(FEEDBACK_META_KEY, JSON.stringify(meta)); } catch {}
+    }
+
     feedbackForm.addEventListener("submit", async (e) => {
       e.preventDefault();
-      const name = feedbackName.value.trim();
-      const message = feedbackMessage.value.trim();
+      if (feedbackSending) return;
 
-      if (!name) {
-        feedbackError.textContent = "Please enter your name or username.";
-        feedbackError.classList.remove("hidden");
-        feedbackName.focus();
+      // Honeypot check: bots fill hidden fields; silently ignore.
+      const hpInput = document.getElementById("feedback-hp");
+      if (hpInput && hpInput.value.trim() !== "") {
+        feedbackMessage.value = "";
+        feedbackCount.textContent = "0 / 500";
+        feedbackForm.classList.add("hidden");
+        feedbackDone.classList.remove("hidden");
+        feedbackFallback.classList.add("hidden");
         return;
       }
-      if (!message) {
-        feedbackError.textContent = "Please write a short feedback message.";
+
+      const rawName = feedbackName.value.trim().replace(/\s+/g, " ");
+      const name = rawName ? rawName.slice(0, 40) : "Anonymous";
+      const message = feedbackMessage.value.trim().replace(/\s+/g, " ");
+
+      if (message.length < 3) {
+        feedbackError.textContent = "Please write at least 3 characters of feedback.";
         feedbackError.classList.remove("hidden");
         feedbackMessage.focus();
         return;
       }
 
+      // Client-side cooldown & duplicate prevention
+      const now = Date.now();
+      const meta = readFeedbackMeta();
+      const signature = `${name.toLowerCase()}|${message.toLowerCase()}`;
+      if (meta.lastSentAt && now - meta.lastSentAt < FEEDBACK_COOLDOWN_MS) {
+        const waitSec = Math.ceil((FEEDBACK_COOLDOWN_MS - (now - meta.lastSentAt)) / 1000);
+        feedbackError.textContent = `Please wait ${waitSec}s before sending more feedback.`;
+        feedbackError.classList.remove("hidden");
+        return;
+      }
+      if (meta.lastSignature === signature && meta.lastSentAt && now - meta.lastSentAt < FEEDBACK_DUP_WINDOW_MS) {
+        feedbackError.textContent = "You already submitted this feedback recently.";
+        feedbackError.classList.remove("hidden");
+        return;
+      }
+
       const contextText = getFeedbackContextText();
+      const submissionId = createSubmissionId();
       const entry = {
         name,
         message,
         version: APP_VERSION,
         planet: getActivePlanet().name,
         stage: state.stage,
-        createdAt: new Date().toISOString()
+        submissionId,
+        website: "",
+        createdAt: new Date(now).toISOString()
       };
-
-      // Save name & local backup copy separately from game save data
-      try {
-        localStorage.setItem(FEEDBACK_NAME_KEY, name);
-        const existing = JSON.parse(localStorage.getItem(FEEDBACK_LOG_KEY) || "[]");
-        const nextLog = Array.isArray(existing) ? existing : [];
-        nextLog.push(entry);
-        localStorage.setItem(FEEDBACK_LOG_KEY, JSON.stringify(nextLog.slice(-25)));
-      } catch {}
 
       lastFormattedFeedback = `Feedback from ${name}\nGame: ${contextText}\n\n${message}`;
       const issueTitle = `[Feedback] ${name}: ${message.slice(0, 50)}${message.length > 50 ? "..." : ""}`;
@@ -2140,23 +2182,62 @@
       feedbackGithubLink.href = `${FEEDBACK_REPO_ISSUES}?title=${encodeURIComponent(issueTitle)}&body=${encodeURIComponent(issueBody)}`;
 
       let sentRemotely = false;
+      let serverError = "";
+      let wasDuplicate = false;
+
       if (FEEDBACK_ENDPOINT) {
+        feedbackSending = true;
         feedbackSubmitBtn.disabled = true;
         feedbackSubmitBtn.textContent = "Sending...";
         try {
+          // Use text/plain so browsers skip CORS OPTIONS preflight with Google Apps Script.
           const res = await fetch(FEEDBACK_ENDPOINT, {
             method: "POST",
-            headers: { "Content-Type": "application/json", "Accept": "application/json" },
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
             body: JSON.stringify(entry)
           });
-          sentRemotely = res.ok;
+          if (res.ok) {
+            try {
+              const json = await res.json();
+              if (json && json.ok === false) {
+                sentRemotely = false;
+                wasDuplicate = Boolean(json.duplicate);
+                serverError = json.error || "Could not save feedback right now.";
+              } else {
+                sentRemotely = true;
+                wasDuplicate = Boolean(json && json.duplicate);
+              }
+            } catch {
+              sentRemotely = true;
+            }
+          } else {
+            sentRemotely = false;
+            serverError = "Could not reach the feedback sheet right now.";
+          }
         } catch {
           sentRemotely = false;
         } finally {
+          feedbackSending = false;
           feedbackSubmitBtn.disabled = false;
           feedbackSubmitBtn.textContent = "Send Feedback";
         }
       }
+
+      if (FEEDBACK_ENDPOINT && !sentRemotely && wasDuplicate) {
+        feedbackError.textContent = serverError || "That feedback was already submitted recently.";
+        feedbackError.classList.remove("hidden");
+        return;
+      }
+
+      // Save optional name, anti-spam metadata & local backup separately from game save data
+      try {
+        if (rawName) localStorage.setItem(FEEDBACK_NAME_KEY, rawName);
+        writeFeedbackMeta({ lastSentAt: now, lastSignature: signature });
+        const existing = JSON.parse(localStorage.getItem(FEEDBACK_LOG_KEY) || "[]");
+        const nextLog = Array.isArray(existing) ? existing : [];
+        nextLog.push(entry);
+        localStorage.setItem(FEEDBACK_LOG_KEY, JSON.stringify(nextLog.slice(-25)));
+      } catch {}
 
       feedbackMessage.value = "";
       feedbackCount.textContent = "0 / 500";
@@ -2164,14 +2245,15 @@
       feedbackDone.classList.remove("hidden");
       sfxMilestone();
 
+      const greet = rawName ? `Thanks, ${rawName}!` : "Thanks for your feedback!";
       if (sentRemotely) {
-        feedbackDoneTitle.textContent = `Thanks, ${name}!`;
-        feedbackDoneBody.textContent = "Your feedback was sent to the developer.";
+        feedbackDoneTitle.textContent = greet;
+        feedbackDoneBody.textContent = "Your feedback was saved to the developer's private sheet.";
         feedbackFallback.classList.add("hidden");
       } else {
-        feedbackDoneTitle.textContent = `Thanks, ${name}!`;
+        feedbackDoneTitle.textContent = greet;
         feedbackDoneBody.textContent = FEEDBACK_ENDPOINT
-          ? "Could not reach the server right now, so it was saved locally. You can also send it below:"
+          ? (serverError || "Could not reach the server right now, so it was saved locally. You can also send it below:")
           : "Saved on this device. Send it to the developer using GitHub or copy it below:";
         feedbackFallback.classList.remove("hidden");
       }
