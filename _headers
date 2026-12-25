@@ -1,0 +1,26 @@
+# Cloudflare Pages / Netlify HTTP caching rules
+# HTML and version manifest always revalidate so users get updates immediately.
+/
+  Cache-Control: no-cache, no-store, must-revalidate
+  Pragma: no-cache
+  Expires: 0
+
+/index.html
+  Cache-Control: no-cache, no-store, must-revalidate
+  Pragma: no-cache
+  Expires: 0
+
+/version.json
+  Cache-Control: no-cache, no-store, must-revalidate
+  Pragma: no-cache
+  Expires: 0
+
+/manifest.json
+  Cache-Control: no-cache, must-revalidate
+
+# Versioned CSS / assets (bump ?v= in index.html whenever you edit styles.css)
+/styles.css
+  Cache-Control: public, max-age=31536000, immutable
+
+/icon.svg
+  Cache-Control: public, max-age=604800

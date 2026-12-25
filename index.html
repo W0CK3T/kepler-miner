@@ -1,0 +1,1852 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0d131d" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#f4f6fa" media="(prefers-color-scheme: light)" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Kepler Miner" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
+  <title>Kepler System: Colony Miner</title>
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="stylesheet" href="./styles.css?v=1.0.0" />
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased">
+  <div id="app" class="h-full max-w-md mx-auto flex flex-col border-x border-[var(--border)] bg-[var(--background)] relative">
+
+    <!-- Top HUD -->
+    <header class="px-3 pt-2 pb-1.5 border-b border-[var(--border)] bg-[var(--card)] shrink-0">
+      <div class="flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5">
+            <span id="sector-badge" class="inline-block w-2.5 h-2.5 rounded-full shrink-0" style="background:#f59e0b"></span>
+            <span id="planet-header-label" class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)] truncate">Kepler-9 · Stage 1/3</span>
+            <span id="sp-pill" class="text-xs font-extrabold tabular px-1.5 py-0 rounded-full bg-[var(--secondary)] text-[var(--foreground)] border border-[var(--border)]">🌳 <span id="sp-count">0</span> SP</span>
+          </div>
+          <div class="flex items-baseline gap-1.5 mt-0.5">
+            <h1 id="credits-display" class="text-2xl font-extrabold tracking-tight tabular leading-none">0</h1>
+            <span class="text-xs font-semibold text-[var(--muted-foreground)]">CR</span>
+            <span class="text-xs tabular text-[var(--success)] font-bold ml-1">+<span id="cps-display">0</span>/s</span>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="overdrive-btn" type="button" class="tap-btn px-2.5 py-1.5 rounded-lg text-xs font-bold border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)] flex items-center gap-1" title="Activate Overdrive">
+            <span id="overdrive-label">⚡ 2×</span>
+          </button>
+          <button id="sound-btn" type="button" class="tap-btn w-8 h-8 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] flex items-center justify-center text-sm" title="Toggle Sound" aria-label="Toggle Sound">
+            🔊
+          </button>
+        </div>
+      </div>
+
+      <!-- Coin Bounce-style Stage & Planet Goal Progress Bar -->
+      <div id="goal-card" class="mt-2 pt-1.5 border-t border-[var(--card-border)]">
+        <div class="flex items-center justify-between gap-2 text-xs">
+          <div class="flex items-center gap-1.5 min-w-0">
+            <span id="stage-pips" class="inline-flex items-center gap-1 shrink-0"></span>
+            <span id="goal-title" class="font-semibold text-[var(--foreground)] truncate">Stage 1 of 3 (+1 SP)</span>
+          </div>
+          <span id="goal-numbers" class="tabular font-semibold text-[var(--muted-foreground)] shrink-0">0 / 150K</span>
+        </div>
+        <div class="flex items-center gap-2 mt-1">
+          <div class="flex-1 h-2 rounded-full bg-[var(--background)] border border-[var(--border)] overflow-hidden">
+            <div id="goal-bar" class="h-full rounded-full transition-all duration-150" style="width:0%; background:#f59e0b"></div>
+          </div>
+          <button id="goal-claim-btn" type="button" class="hidden tap-btn pulse-ready px-2.5 py-0.5 rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-extrabold shrink-0">
+            Claim!
+          </button>
+        </div>
+      </div>
+
+      <!-- Planet Progress Bar -->
+      <div id="planet-bar" class="flex items-center gap-1.5 mt-2 pt-1.5 border-t border-[var(--card-border)] overflow-x-auto no-scrollbar"></div>
+    </header>
+
+    <!-- Interactive Space Mining Viewport (clean v1 feel) -->
+    <section class="relative shrink-0 bg-[#0b1320] border-b border-[var(--border)]" style="height: 224px;">
+      <canvas id="game-canvas" aria-label="Tap planet to mine ore"></canvas>
+
+      <div class="pointer-events-none absolute top-2 left-2.5">
+        <span id="twist-chip" class="px-2 py-0.5 rounded-full bg-black/55 border border-white/15 text-xs font-semibold text-white/95 whitespace-nowrap">
+          Kepler-9 · Balanced
+        </span>
+      </div>
+
+      <div class="pointer-events-none absolute top-2 right-2.5 flex items-center gap-1.5">
+        <span id="overdrive-active-chip" class="hidden px-2 py-0.5 rounded-full bg-sky-400 text-slate-950 text-xs font-bold tabular">
+          2× · 15s
+        </span>
+        <span id="combo-chip" class="px-2 py-0.5 rounded-full bg-black/55 border border-white/15 text-xs font-bold text-white tabular">
+          ×1
+        </span>
+      </div>
+
+      <div id="comet-chip" class="hidden pointer-events-none absolute top-9 left-1/2 -translate-x-1/2 px-2.5 py-0.5 rounded-full bg-amber-400 text-slate-950 text-xs font-bold whitespace-nowrap shadow">
+        ☄ Supply Comet! Tap it!
+      </div>
+
+      <div id="tap-hint" class="pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-black/55 border border-white/15 text-xs font-medium text-white/90 whitespace-nowrap">
+        Tap the planetoid to mine
+      </div>
+
+      <div class="pointer-events-none absolute bottom-2 left-2.5 px-2 py-0.5 rounded-full bg-black/55 border border-white/15 text-xs font-semibold text-white/90 tabular">
+        <span id="tap-chip">1</span>/tap
+      </div>
+
+      <div class="pointer-events-none absolute bottom-2 right-2.5 px-2 py-0.5 rounded-full bg-black/55 border border-white/15 text-xs font-semibold text-white/90 tabular">
+        Planet ×<span id="mult-chip">1.0</span>
+      </div>
+    </section>
+
+    <!-- Tab Panels -->
+    <main class="flex-1 min-h-0 flex flex-col bg-[var(--background)]">
+      <div id="mine-toolbar" class="px-3 py-1.5 flex items-center justify-between gap-2 border-b border-[var(--card-border)] shrink-0">
+        <span id="mine-planet-title" class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)] truncate">Kepler-9 · Iron Ore</span>
+        <div class="inline-flex rounded-lg border border-[var(--border)] bg-[var(--card)] p-0.5 text-xs font-semibold shrink-0">
+          <button type="button" data-buy="1" class="buy-mode tap-btn px-2 py-0.5 rounded-md">×1</button>
+          <button type="button" data-buy="10" class="buy-mode tap-btn px-2 py-0.5 rounded-md">×10</button>
+          <button type="button" data-buy="max" class="buy-mode tap-btn px-2 py-0.5 rounded-md">MAX</button>
+        </div>
+      </div>
+
+      <div id="tab-content" class="flex-1 min-h-0 scroll-area px-3 py-2.5 space-y-2"></div>
+    </main>
+
+    <!-- Bottom Mobile Navigation -->
+    <nav class="shrink-0 grid grid-cols-3 border-t border-[var(--border)] bg-[var(--card)]">
+      <button type="button" data-tab="mine" class="nav-btn tap-btn py-2.5 flex flex-col items-center justify-center gap-0.5 text-xs font-semibold border-t-2 border-transparent">
+        <span class="text-base leading-none">⛏</span>
+        <span>Mine</span>
+      </button>
+      <button type="button" data-tab="tech" class="nav-btn tap-btn py-2.5 flex flex-col items-center justify-center gap-0.5 text-xs font-semibold border-t-2 border-transparent relative">
+        <span class="text-base leading-none">⚡</span>
+        <span>Tech</span>
+        <span id="tech-dot" class="hidden absolute top-1.5 right-6 w-2 h-2 rounded-full bg-[var(--warning)]"></span>
+      </button>
+      <button type="button" data-tab="skills" class="nav-btn tap-btn py-2.5 flex flex-col items-center justify-center gap-0.5 text-xs font-semibold border-t-2 border-transparent relative">
+        <span class="text-base leading-none">🌳</span>
+        <span>Skills</span>
+        <span id="skills-dot" class="hidden absolute top-1.5 right-6 w-2 h-2 rounded-full bg-[var(--success)]"></span>
+      </button>
+    </nav>
+
+    <!-- Toast -->
+    <div id="toast-root" class="pointer-events-none fixed top-14 left-1/2 z-50 w-max max-w-[90%]"></div>
+
+    <!-- Modal -->
+    <div id="modal-overlay" class="hidden absolute inset-0 z-40 bg-black/65 flex items-center justify-center p-4">
+      <div class="w-full max-w-xs rounded-2xl bg-[var(--card)] border border-[var(--border)] p-4 text-center shadow-xl space-y-3">
+        <div id="modal-emoji" class="text-3xl">🚀</div>
+        <h2 id="modal-title" class="text-base font-bold">Stage Complete!</h2>
+        <p id="modal-body" class="text-xs text-[var(--muted-foreground)] leading-relaxed"></p>
+        <div id="modal-reward" class="py-2 px-3 rounded-xl bg-[var(--background)] border border-[var(--border)] text-sm font-extrabold tabular text-[var(--success)]"></div>
+        <p id="modal-note" class="hidden text-xs text-[var(--muted-foreground)]"></p>
+        <button id="modal-close" type="button" class="tap-btn w-full py-2.5 rounded-xl font-bold text-sm bg-[var(--primary)] text-[var(--primary-foreground)]">
+          Continue
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* =====================================================================
+       KEPLER SYSTEM: COLONY MINER (v6 — Interactive Skill Tree!)
+       - Exact balanced v5 planet pacing (all 6 rigs & 9 tech reachable!)
+       - Fresh wallet per planet (NO credit carryover between worlds)
+       - Stage Clears & Planet Completions award Skill Points (SP)
+       - Spend SP in a 3-branch visual Skill Tree (Active / Auto / Surge) + Capstone
+       - Free Respec so players can test different builds anytime!
+    ===================================================================== */
+
+    const APP_VERSION = "1.0.0";
+    const SAVE_VERSION = 7;
+    // Permanent save key — DO NOT rename across updates so player progress stays intact!
+    const SAVE_KEY = "kepler_system_v7";
+    const SAVE_BACKUP_KEY = "kepler_system_v7_backup";
+    // Read-only fallback list of older keys (never overwritten or deleted).
+    const LEGACY_SAVE_KEYS = ["kepler_system_v6", "kepler_system_v5", "kepler_system_v4", "kepler_system_v3", "kepler_system_v2", "kepler9_miner_v1"];
+
+    const PLANETS = [
+      {
+        id: "kepler9",
+        name: "Kepler-9",
+        oreName: "Iron Ore",
+        mult: 1,
+        starterGrant: 0,
+        rigScale: 1,
+        stageGoals: [150000, 2500000, 35000000],
+        twistLabel: "Balanced Core",
+        twistDesc: "Steady iron extraction & reliable drone output.",
+        bgTop: "#070c16", bgBot: "#111c2e",
+        bodyTop: "#6d7f93", bodyBot: "#2c394a",
+        vein: "#f59e0b", rim: "#fbbf24",
+        comboDecay: 16, hasSnow: false, hasVent: false, hasRings: false
+      },
+      {
+        id: "cryo4",
+        name: "Cryo-4",
+        oreName: "Cryo-Ice",
+        mult: 1.6,
+        starterGrant: 500,
+        rigScale: 2.0,
+        stageGoals: [400000, 7500000, 120000000],
+        twistLabel: "Frost · Slow Combo",
+        twistDesc: "Supercooled core slows combo decay by 2× (easy ×5 chains!).",
+        bgTop: "#061521", bgBot: "#0e293d",
+        bodyTop: "#6db7d4", bodyBot: "#1a4259",
+        vein: "#38bdf8", rim: "#bae6fd",
+        comboDecay: 8, hasSnow: true, hasVent: false, hasRings: false
+      },
+      {
+        id: "vulcanis",
+        name: "Vulcanis",
+        oreName: "Core Magma",
+        mult: 2.6,
+        starterGrant: 2000,
+        rigScale: 4.0,
+        stageGoals: [1200000, 25000000, 450000000],
+        twistLabel: "Thermal Surge",
+        twistDesc: "Erupts every ~24s for an 8s Magma Surge (2× output & taps!).",
+        bgTop: "#1a0a0c", bgBot: "#2e1214",
+        bodyTop: "#7d4138", bodyBot: "#2e1112",
+        vein: "#fb7185", rim: "#fda4af",
+        comboDecay: 17, hasSnow: false, hasVent: true, hasRings: false
+      },
+      {
+        id: "aurelia",
+        name: "Aurelia",
+        oreName: "Solarite",
+        mult: 4.2,
+        starterGrant: 8000,
+        rigScale: 8.0,
+        stageGoals: [3800000, 90000000, 1800000000],
+        twistLabel: "Ring Harvest",
+        twistDesc: "Golden rings pulse every 12s to deliver an automatic bonus harvest!",
+        bgTop: "#0f101e", bgBot: "#1e1f33",
+        bodyTop: "#c8a464", bodyBot: "#4c3b28",
+        vein: "#34d399", rim: "#fde68a",
+        comboDecay: 13, hasSnow: false, hasVent: false, hasRings: true
+      }
+    ];
+
+    const RIGS = [
+      { id: "pick",    name: "Laser Pickaxe",  icon: "🔫", desc: "Boosts every tap",          kind: "tap",  baseCost: 15,     costGrowth: 1.22, basePower: 1    },
+      { id: "drone",   name: "Scout Drone",    icon: "🛸", desc: "Zips around & fires lasers", kind: "auto", baseCost: 30,     costGrowth: 1.18, basePower: 1    },
+      { id: "drill",   name: "Core Drill",     icon: "⚙️", desc: "Deep steady extraction",     kind: "auto", baseCost: 260,    costGrowth: 1.19, basePower: 6    },
+      { id: "shuttle", name: "Hauler Shuttle", icon: "🚀", desc: "Ships ore to the refinery",  kind: "auto", baseCost: 2200,   costGrowth: 1.19, basePower: 35   },
+      { id: "smelter", name: "Orbital Smelter",icon: "🛰️", desc: "Refines raw crust fast",     kind: "auto", baseCost: 18000,  costGrowth: 1.20, basePower: 210  },
+      { id: "quantum", name: "Quantum Rig",    icon: "💎", desc: "Extracts deep-core matter",  kind: "auto", baseCost: 140000, costGrowth: 1.20, basePower: 1400 }
+    ];
+
+    const UPGRADES = [
+      { id: "beam_2x",        name: "Focused Beam Lens",  icon: "🔆", desc: "Laser Pickaxe ×2 power",     baseCost: 200,    apply: { target: "pick", mult: 2 } },
+      { id: "drone_ai",       name: "Fleet Swarm AI",     icon: "🧠", desc: "Scout Drones ×2 output",     baseCost: 900,    apply: { target: "drone", mult: 2 } },
+      { id: "combo_cap",      name: "Thermal Capacitors", icon: "🌡️", desc: "Max tap combo rises to ×5",  baseCost: 3000,   apply: { target: "combo", max: 5 } },
+      { id: "drill_carbide",  name: "Carbide Drill Bits", icon: "🔩", desc: "Core Drills ×2 output",      baseCost: 9500,   apply: { target: "drill", mult: 2 } },
+      { id: "magnet_hull",    name: "Cargo Mag-Network",  icon: "🧲", desc: "All auto rigs +50% output",  baseCost: 32000,  apply: { target: "autoAll", mult: 1.5 } },
+      { id: "shuttle_turbo",  name: "Ionic Thrusters",    icon: "💨", desc: "Hauler Shuttles ×2 output",  baseCost: 85000,  apply: { target: "shuttle", mult: 2 } },
+      { id: "smelter_turbo",  name: "Plasma Crucibles",   icon: "🔥", desc: "Orbital Smelters ×2 output", baseCost: 220000, apply: { target: "smelter", mult: 2 } },
+      { id: "quantum_sync",   name: "Quantum Sync Core",  icon: "✨", desc: "Quantum Rigs ×2 output",     baseCost: 650000, apply: { target: "quantum", mult: 2 } },
+      { id: "overdrive_boost",name: "Reactor Surge Coil", icon: "⚡", desc: "Overdrive increases to 3×",  baseCost: 900000, apply: { target: "overdrive", mult: 3 } }
+    ];
+
+    /* ---------------------------------------------------------------------
+       SKILL TREE DEFINITION — Every node is a single one-time unlock!
+       Coordinates are % inside the visual SVG-connected tree canvas.
+    --------------------------------------------------------------------- */
+    const SKILL_NODES = [
+      {
+        id: "core", name: "Colony Core", icon: "🚀", branch: "Root", accent: "#94a3b8",
+        x: 50, y: 5, cost: 0, reqs: [], free: true,
+        effectText: "Always active · +10% baseline income across all worlds."
+      },
+      // ACTIVE (Tap) Branch — amber
+      { id: "tap_1",  name: "Laser Edge I",   icon: "🔫", branch: "Active", accent: "#f59e0b", x: 18, y: 16, cost: 1, reqs: ["core"],   effectText: "+35% tap power across all worlds." },
+      { id: "tap_2",  name: "Laser Edge II",  icon: "🔫", branch: "Active", accent: "#f59e0b", x: 18, y: 27, cost: 1, reqs: ["tap_1"],  effectText: "Another +35% tap power (+70% total)." },
+      { id: "heat_1", name: "Heat Lock I",    icon: "🔥", branch: "Active", accent: "#f59e0b", x: 18, y: 38, cost: 1, reqs: ["tap_2"],  effectText: "Tap combo decays 20% slower." },
+      { id: "tap_3",  name: "Laser Edge III", icon: "⚡", branch: "Active", accent: "#f59e0b", x: 18, y: 49, cost: 1, reqs: ["heat_1"], effectText: "Another +35% tap power (+105% total)." },
+      { id: "heat_2", name: "Heat Lock II",   icon: "🌡️", branch: "Active", accent: "#f59e0b", x: 18, y: 60, cost: 1, reqs: ["tap_3"],  effectText: "Tap combo decays another 20% slower (-40% total)." },
+      { id: "crit_1", name: "Core Crits I",   icon: "💥", branch: "Active", accent: "#f59e0b", x: 18, y: 71, cost: 2, reqs: ["heat_2"], effectText: "12% chance on every tap for a 5× critical hit!" },
+      { id: "crit_2", name: "Core Crits II",  icon: "☄️", branch: "Active", accent: "#f59e0b", x: 18, y: 82, cost: 2, reqs: ["crit_1"], effectText: "+12% more critical hit chance (24% total!)." },
+
+      // AUTO (Idle) Branch — sky blue
+      { id: "auto_1",  name: "Drone Link I",   icon: "🛸", branch: "Auto", accent: "#38bdf8", x: 50, y: 16, cost: 1, reqs: ["core"],    effectText: "+25% output from all auto rigs." },
+      { id: "auto_2",  name: "Drone Link II",  icon: "🛸", branch: "Auto", accent: "#38bdf8", x: 50, y: 27, cost: 1, reqs: ["auto_1"],  effectText: "Another +25% auto-rig output (+50% total)." },
+      { id: "bore_1",  name: "Deep Bore I",    icon: "⚙️", branch: "Auto", accent: "#38bdf8", x: 50, y: 38, cost: 1, reqs: ["auto_2"],  effectText: "All rig purchase costs are 10% cheaper." },
+      { id: "auto_3",  name: "Drone Link III", icon: "🔩", branch: "Auto", accent: "#38bdf8", x: 50, y: 49, cost: 1, reqs: ["bore_1"],  effectText: "Another +25% auto-rig output (+75% total)." },
+      { id: "bore_2",  name: "Deep Bore II",   icon: "🛠️", branch: "Auto", accent: "#38bdf8", x: 50, y: 60, cost: 1, reqs: ["auto_3"],  effectText: "Rig costs drop another 10% (-20% total)." },
+      { id: "fleet_1", name: "Fleet AI I",     icon: "🛰️", branch: "Auto", accent: "#38bdf8", x: 50, y: 71, cost: 2, reqs: ["bore_2"],  effectText: "Offline earnings rise to 70% & +25% Smelter/Quantum output." },
+      { id: "fleet_2", name: "Fleet AI II",    icon: "💎", branch: "Auto", accent: "#38bdf8", x: 50, y: 82, cost: 2, reqs: ["fleet_1"], effectText: "Offline earnings rise to 90% & another +25% Smelter/Quantum." },
+
+      // SURGE (Boosts & Economy) Branch — emerald
+      { id: "surge_1", name: "Surge Tank I",   icon: "⚡", branch: "Surge", accent: "#10b981", x: 82, y: 16, cost: 1, reqs: ["core"],    effectText: "Overdrive lasts +5s longer & cools down 12s faster." },
+      { id: "surge_2", name: "Surge Tank II",  icon: "⚡", branch: "Surge", accent: "#10b981", x: 82, y: 27, cost: 1, reqs: ["surge_1"], effectText: "Overdrive lasts +5s longer & cools down 12s faster." },
+      { id: "radar_1", name: "Radar Dish I",   icon: "☄", branch: "Surge", accent: "#10b981", x: 82, y: 38, cost: 1, reqs: ["surge_2"], effectText: "Supply Comets spawn 25% faster & pay +50% more." },
+      { id: "surge_3", name: "Surge Tank III", icon: "🔋", branch: "Surge", accent: "#10b981", x: 82, y: 49, cost: 1, reqs: ["radar_1"], effectText: "Overdrive lasts +5s longer & cools down 12s faster." },
+      { id: "radar_2", name: "Radar Dish II",  icon: "📡", branch: "Surge", accent: "#10b981", x: 82, y: 60, cost: 1, reqs: ["surge_3"], effectText: "Comets spawn another 25% faster & pay +50% more." },
+      { id: "grant_1", name: "Grant Fund I",   icon: "💼", branch: "Surge", accent: "#10b981", x: 82, y: 71, cost: 2, reqs: ["radar_2"], effectText: "Stage bonus +10% & new-planet starter grant ×2." },
+      { id: "grant_2", name: "Grant Fund II",  icon: "🏦", branch: "Surge", accent: "#10b981", x: 82, y: 82, cost: 2, reqs: ["grant_1"], effectText: "Stage bonus another +10% & starter grant ×3." },
+
+      // CAPSTONE (Unlocks after completing the end of ANY branch!)
+      {
+        id: "star_sovereign", name: "Star Sovereign", icon: "👑", branch: "Capstone", accent: "#eab308",
+        x: 50, y: 94, cost: 3, reqsAny: ["crit_2", "fleet_2", "grant_2"],
+        effectText: "Doubles (+100%) ALL income across every planet! Requires finishing any branch."
+      }
+    ];
+
+    const SKILL_EDGES = [
+      ["core", "tap_1"], ["core", "auto_1"], ["core", "surge_1"],
+      ["tap_1", "tap_2"], ["tap_2", "heat_1"], ["heat_1", "tap_3"], ["tap_3", "heat_2"], ["heat_2", "crit_1"], ["crit_1", "crit_2"],
+      ["auto_1", "auto_2"], ["auto_2", "bore_1"], ["bore_1", "auto_3"], ["auto_3", "bore_2"], ["bore_2", "fleet_1"], ["fleet_1", "fleet_2"],
+      ["surge_1", "surge_2"], ["surge_2", "radar_1"], ["radar_1", "surge_3"], ["surge_3", "radar_2"], ["radar_2", "grant_1"], ["grant_1", "grant_2"],
+      ["crit_2", "star_sovereign"], ["fleet_2", "star_sovereign"], ["grant_2", "star_sovereign"]
+    ];
+
+    function defaultRigs() {
+      return { pick: 0, drone: 0, drill: 0, shuttle: 0, smelter: 0, quantum: 0 };
+    }
+
+    function defaultState() {
+      return {
+        planetIndex: 0,
+        stage: 1,
+        credits: 0,
+        planetEarned: 0,
+        rigs: defaultRigs(),
+        upgrades: {},
+        completedPlanets: {},
+        skillPoints: 0,          // Available Skill Points to spend
+        totalSkillPoints: 0,     // Total SP earned (used for free Respec)
+        skills: { core: 1 },     // Node ID -> rank
+        cyclesCompleted: 0,
+        buyMode: "1",
+        sound: true,
+        stats: {
+          taps: 0,
+          crits: 0,
+          bestCombo: 1,
+          stagesCleared: 0,
+          cometsCaught: 0,
+          lifetimeEarned: 0,
+          playSeconds: 0
+        },
+        lastSaved: Date.now()
+      };
+    }
+
+    let state = loadState();
+    let activeTab = "mine";
+    let selectedSkillId = "tap_1";
+    let comboEnergy = 0;
+    let overdriveTimer = 0;
+    let overdriveCooldown = 0;
+    let ventCycle = 0;
+    let ringPulseTimer = 12;
+    let warpFlash = 0;
+    let saveTick = 0;
+    let uiTick = 0;
+    let lastFrameTime = performance.now();
+
+    function migrateSave(parsed) {
+      const base = defaultState();
+      const merged = {
+        ...base,
+        ...parsed,
+        saveVersion: SAVE_VERSION,
+        rigs: { ...base.rigs, ...(parsed.rigs || {}) },
+        upgrades: { ...(parsed.upgrades || {}) },
+        completedPlanets: { ...(parsed.completedPlanets || {}) },
+        skills: { core: 1, ...(parsed.skills || {}) },
+        stats: { ...base.stats, ...(parsed.stats || {}) }
+      };
+      // Future schema migrations go here (always additive, never wipe progress).
+      if (typeof merged.credits !== "number" || !isFinite(merged.credits)) merged.credits = 0;
+      if (typeof merged.planetIndex !== "number" || merged.planetIndex < 0) merged.planetIndex = 0;
+      if (typeof merged.stage !== "number" || merged.stage < 1) merged.stage = 1;
+      return merged;
+    }
+
+    function loadState() {
+      try {
+        let raw = localStorage.getItem(SAVE_KEY);
+        let fromLegacy = false;
+        if (!raw) {
+          for (const key of LEGACY_SAVE_KEYS) {
+            const legacy = localStorage.getItem(key);
+            if (legacy) {
+              raw = legacy;
+              fromLegacy = true;
+              break;
+            }
+          }
+        }
+        if (!raw) return defaultState();
+        const parsed = JSON.parse(raw);
+        // Save a non-destructive backup copy before applying any migration.
+        if (fromLegacy || (parsed.saveVersion || 0) < SAVE_VERSION) {
+          try { localStorage.setItem(SAVE_BACKUP_KEY, raw); } catch {}
+        }
+        return migrateSave(parsed);
+      } catch {
+        return defaultState();
+      }
+    }
+
+    function saveState() {
+      state.saveVersion = SAVE_VERSION;
+      state.lastSaved = Date.now();
+      try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch {}
+    }
+
+    // Save immediately when switching apps/tabs (crucial for iOS Safari & Android Chrome)
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) saveState();
+      else checkForUpdate();
+    });
+    window.addEventListener("pagehide", saveState);
+
+    // Non-intrusive update check against fresh version.json (never forces reload or loses progress)
+    let updateBannerShown = false;
+    function showUpdateBanner(newVer) {
+      if (updateBannerShown) return;
+      updateBannerShown = true;
+      const bar = document.createElement("div");
+      bar.className = "update-banner";
+      bar.innerHTML = `<span>Update v${newVer} available</span><button type="button" id="apply-update-btn">Refresh</button>`;
+      document.body.appendChild(bar);
+      document.getElementById("apply-update-btn").addEventListener("click", () => {
+        saveState();
+        const url = new URL(window.location.href);
+        url.searchParams.set("v", newVer);
+        window.location.replace(url.toString());
+      });
+    }
+
+    async function checkForUpdate() {
+      try {
+        const res = await fetch(`./version.json?t=${Date.now()}`, { cache: "no-store" });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data && data.version && data.version !== APP_VERSION) {
+          showUpdateBanner(data.version);
+        }
+      } catch {
+        // Offline or local file preview — ignore safely.
+      }
+    }
+
+    function getActivePlanet() {
+      return PLANETS[Math.min(state.planetIndex, PLANETS.length - 1)];
+    }
+
+    function hasSkill(id) {
+      return Boolean(state.skills[id]);
+    }
+
+    function countSkills(ids) {
+      return ids.reduce((n, id) => n + (hasSkill(id) ? 1 : 0), 0);
+    }
+
+    function getSkillNode(id) {
+      return SKILL_NODES.find((n) => n.id === id);
+    }
+
+    function isSkillUnlocked(node) {
+      if (node.free) return true;
+      if (node.reqsAny) return node.reqsAny.some((id) => hasSkill(id));
+      return (node.reqs || []).every((id) => hasSkill(id));
+    }
+
+    function isVulcanisSurge() {
+      return (ventCycle % 32) >= 24;
+    }
+
+    /* =====================================================================
+       SKILL-DRIVEN ECONOMY & MULTIPLIERS
+    ===================================================================== */
+    function getGlobalIncomeMult() {
+      const coreBonus = 1.10;
+      const sovereign = hasSkill("star_sovereign") ? 2.0 : 1.0;
+      return coreBonus * sovereign;
+    }
+
+    function getTapSkillMult() {
+      return 1 + countSkills(["tap_1", "tap_2", "tap_3"]) * 0.35;
+    }
+
+    function getCritChance() {
+      return countSkills(["crit_1", "crit_2"]) * 0.12;
+    }
+
+    function getAutoSkillMult(rigId) {
+      let m = 1 + countSkills(["auto_1", "auto_2", "auto_3"]) * 0.25;
+      if (rigId === "smelter" || rigId === "quantum") {
+        m *= 1 + countSkills(["fleet_1", "fleet_2"]) * 0.25;
+      }
+      return m;
+    }
+
+    function getRigCostDiscount() {
+      return Math.max(0.75, 1 - countSkills(["bore_1", "bore_2"]) * 0.10);
+    }
+
+    function getOfflineEfficiency() {
+      return 0.50 + countSkills(["fleet_1", "fleet_2"]) * 0.20;
+    }
+
+    function getComboDecayRate() {
+      const mult = Math.max(0.45, 1 - countSkills(["heat_1", "heat_2"]) * 0.20);
+      return getActivePlanet().comboDecay * mult;
+    }
+
+    function getOverdriveDuration() {
+      return 15 + countSkills(["surge_1", "surge_2", "surge_3"]) * 5;
+    }
+
+    function getOverdriveCooldownDuration() {
+      return Math.max(30, 90 - countSkills(["surge_1", "surge_2", "surge_3"]) * 12);
+    }
+
+    function getCometInterval() {
+      const factor = Math.max(0.4, 1 - countSkills(["radar_1", "radar_2"]) * 0.25);
+      return (45 + Math.random() * 25) * factor;
+    }
+
+    function getCometRewardMult() {
+      return 1 + countSkills(["radar_1", "radar_2"]) * 0.50;
+    }
+
+    function getStageBonusRate() {
+      return 0.10 + countSkills(["grant_1", "grant_2"]) * 0.10;
+    }
+
+    function getStarterGrant(planet) {
+      return planet.starterGrant * (1 + countSkills(["grant_1", "grant_2"]));
+    }
+
+    function getMaxCombo() {
+      return state.upgrades["combo_cap"] ? 5 : 3;
+    }
+
+    function getComboMultiplier() {
+      const max = getMaxCombo();
+      if (comboEnergy >= 85) return max;
+      if (comboEnergy >= 55) return Math.min(max, 3);
+      if (comboEnergy >= 25) return Math.min(max, 2);
+      return 1;
+    }
+
+    function getOverdriveMultiplier() {
+      if (overdriveTimer <= 0) return 1;
+      return state.upgrades["overdrive_boost"] ? 3 : 2;
+    }
+
+    function getStageLocalMult() {
+      return 1 + Math.max(0, state.stage - 1) * 0.10;
+    }
+
+    function getTotalMultiplier() {
+      const planet = getActivePlanet();
+      let m = planet.mult * getStageLocalMult() * getGlobalIncomeMult() * getOverdriveMultiplier();
+      if (planet.hasVent && isVulcanisSurge()) m *= 2;
+      return m;
+    }
+
+    function getMilestoneMult(count) {
+      return Math.pow(2, Math.floor(count / 10));
+    }
+
+    function getRigMultiplier(rig, owned) {
+      let m = getMilestoneMult(owned);
+      UPGRADES.forEach((u) => {
+        if (!state.upgrades[u.id]) return;
+        if (u.apply.target === rig.id) m *= u.apply.mult;
+        if (u.apply.target === "autoAll" && rig.kind === "auto") m *= u.apply.mult;
+      });
+      if (rig.kind === "tap") m *= getTapSkillMult();
+      if (rig.kind === "auto") m *= getAutoSkillMult(rig.id);
+      return m;
+    }
+
+    function getTapValue(includeCombo = true) {
+      const pickRig = RIGS[0];
+      const owned = state.rigs.pick || 0;
+      const base = getTapSkillMult() + owned * pickRig.basePower * getRigMultiplier(pickRig, owned);
+      return base * getTotalMultiplier() * (includeCombo ? getComboMultiplier() : 1);
+    }
+
+    function getTotalCps() {
+      let total = 0;
+      for (let i = 1; i < RIGS.length; i++) {
+        const rig = RIGS[i];
+        const owned = state.rigs[rig.id] || 0;
+        if (owned === 0) continue;
+        total += owned * rig.basePower * getRigMultiplier(rig, owned) * getTotalMultiplier();
+      }
+      return total;
+    }
+
+    function getUpgradeCost(u) {
+      return Math.floor(u.baseCost * getActivePlanet().rigScale);
+    }
+
+    function getBulkBuyInfo(rig) {
+      const owned = state.rigs[rig.id] || 0;
+      const first = rig.baseCost * getActivePlanet().rigScale * getRigCostDiscount() * Math.pow(rig.costGrowth, owned);
+
+      if (state.buyMode === "max") {
+        let qty = 0, cost = 0, next = first;
+        while (qty < 100 && cost + next <= state.credits) {
+          cost += Math.floor(next);
+          qty++;
+          next *= rig.costGrowth;
+        }
+        if (qty === 0) return { qty: 1, cost: Math.floor(first), canAfford: false };
+        return { qty, cost, canAfford: true };
+      }
+
+      const targetQty = parseInt(state.buyMode, 10) || 1;
+      let cost = 0, next = first;
+      for (let i = 0; i < targetQty; i++) {
+        cost += Math.floor(next);
+        next *= rig.costGrowth;
+      }
+      return { qty: targetQty, cost, canAfford: state.credits >= cost };
+    }
+
+    function getCurrentGoal() {
+      const planet = getActivePlanet();
+      const totalStages = planet.stageGoals.length;
+      const isFinalStage = state.stage === totalStages;
+      const isEndless = state.stage > totalStages;
+
+      if (isEndless) {
+        const extra = state.stage - totalStages;
+        const target = Math.floor(planet.stageGoals[totalStages - 1] * Math.pow(2.4, extra));
+        return {
+          target,
+          current: state.planetEarned,
+          ready: state.planetEarned >= target,
+          isFinalStage: false,
+          isEndless: true,
+          spReward: 1,
+          label: `Mastery ${extra} (+1 SP)`
+        };
+      }
+
+      const target = planet.stageGoals[state.stage - 1];
+      const spReward = isFinalStage ? 2 : 1;
+      return {
+        target,
+        current: state.planetEarned,
+        ready: state.planetEarned >= target,
+        isFinalStage,
+        isEndless: false,
+        spReward,
+        label: isFinalStage ? `Complete ${planet.name}! (+2 SP)` : `Stage ${state.stage} of 3 (+1 SP)`
+      };
+    }
+
+    function formatNum(n) {
+      if (!isFinite(n)) return "0";
+      if (n < 1000) return Math.floor(n).toString();
+      const units = ["K", "M", "B", "T", "Qa", "Qi"];
+      let u = -1, val = n;
+      while (val >= 1000 && u < units.length - 1) { val /= 1000; u++; }
+      return val >= 100 ? val.toFixed(0) + units[u] : val >= 10 ? val.toFixed(1) + units[u] : val.toFixed(2) + units[u];
+    }
+
+    function addCredits(amount) {
+      state.credits += amount;
+      state.planetEarned += amount;
+      state.stats.lifetimeEarned += amount;
+    }
+
+    /* =====================================================================
+       WEB AUDIO SYNTH SFX
+    ===================================================================== */
+    let audioCtx = null;
+    function ensureAudio() {
+      if (!state.sound) return null;
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        audioCtx = new AC();
+      }
+      if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+      return audioCtx;
+    }
+
+    function playTone(freq, dur, type = "triangle", vol = 0.055, slideTo = null) {
+      const ctx = ensureAudio();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, now + dur);
+      gain.gain.setValueAtTime(vol, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + dur);
+    }
+
+    function sfxTap(combo, isCrit = false) {
+      if (isCrit) {
+        playTone(580, 0.12, "triangle", 0.07, 980);
+        setTimeout(() => playTone(880, 0.14, "sine", 0.06, 1320), 40);
+        return;
+      }
+      const base = 240 + combo * 44 + Math.random() * 22;
+      playTone(base, 0.07, "triangle", 0.052, base * 1.28);
+    }
+    function sfxBuy() {
+      playTone(410, 0.075, "sine", 0.055, 620);
+      setTimeout(() => playTone(640, 0.09, "triangle", 0.045, 820), 50);
+    }
+    function sfxMilestone() {
+      playTone(523, 0.09, "triangle", 0.07, 659);
+      setTimeout(() => playTone(659, 0.09, "triangle", 0.07, 784), 80);
+      setTimeout(() => playTone(784, 0.16, "sine", 0.08, 1046), 155);
+    }
+    function sfxVictory() {
+      [523, 659, 784, 1046].forEach((n, i) => {
+        setTimeout(() => playTone(n, 0.18, "sine", 0.075, n * 1.03), i * 85);
+      });
+    }
+    function sfxComet() {
+      playTone(680, 0.12, "sine", 0.075, 1280);
+      setTimeout(() => playTone(980, 0.17, "triangle", 0.065, 1520), 85);
+    }
+
+    /* =====================================================================
+       TOAST & MODAL
+    ===================================================================== */
+    function showToast(msg) {
+      const root = document.getElementById("toast-root");
+      const el = document.createElement("div");
+      el.className = "toast-anim px-3.5 py-1.5 rounded-full bg-[var(--card)] border border-[var(--border)] shadow-lg text-xs font-bold text-[var(--foreground)] text-center";
+      el.textContent = msg;
+      root.innerHTML = "";
+      root.appendChild(el);
+      setTimeout(() => { if (el.parentNode) el.parentNode.removeChild(el); }, 2500);
+    }
+
+    function showModal(emoji, title, body, rewardText, noteText = "") {
+      document.getElementById("modal-emoji").textContent = emoji;
+      document.getElementById("modal-title").textContent = title;
+      document.getElementById("modal-body").textContent = body;
+      document.getElementById("modal-reward").textContent = rewardText;
+      const noteEl = document.getElementById("modal-note");
+      if (noteText) { noteEl.textContent = noteText; noteEl.classList.remove("hidden"); }
+      else { noteEl.classList.add("hidden"); }
+      document.getElementById("modal-overlay").classList.remove("hidden");
+    }
+
+    document.getElementById("modal-close").addEventListener("click", () => {
+      document.getElementById("modal-overlay").classList.add("hidden");
+      sfxBuy();
+    });
+
+    /* =====================================================================
+       ACTIONS: STAGE CLEAR, SKILL POINTS, SKILL TREE, RESPEC
+    ===================================================================== */
+    function awardSkillPoints(count) {
+      state.skillPoints += count;
+      state.totalSkillPoints += count;
+    }
+
+    function claimCurrentGoal() {
+      const goal = getCurrentGoal();
+      if (!goal.ready) return;
+      const planet = getActivePlanet();
+
+      if (goal.isEndless) {
+        state.stage += 1;
+        state.stats.stagesCleared += 1;
+        awardSkillPoints(1);
+        sfxVictory();
+        spawnShockwave(canvasW * 0.44, canvasH * 0.56, "#fde047", 3);
+        showModal(
+          "🌳",
+          "Mastery Stage Complete!",
+          "Your colony pushed past Aurelia's frontier. Spend your Skill Point in the Skills tab!",
+          `+1 Skill Point (${state.skillPoints} SP available)`
+        );
+      } else if (!goal.isFinalStage) {
+        const bonus = Math.floor(goal.target * getStageBonusRate());
+        state.stage += 1;
+        state.stats.stagesCleared += 1;
+        awardSkillPoints(1);
+        addCredits(bonus);
+        sfxMilestone();
+        spawnShockwave(canvasW * 0.44, canvasH * 0.56, planet.rim, 2);
+        showModal(
+          "🎉",
+          `${planet.name} Stage ${state.stage - 1} Complete!`,
+          `Efficiency rises +10% on ${planet.name}. Visit the Skills tab to upgrade your tree!`,
+          `+1 Skill Point · +${formatNum(bonus)} CR`
+        );
+      } else {
+        // PLANET COMPLETE -> +2 Skill Points + Fresh Launch (NO credit carryover!)
+        state.completedPlanets[planet.id] = true;
+        state.stats.stagesCleared += 1;
+        awardSkillPoints(2);
+
+        const nextIdx = state.planetIndex + 1;
+        const hasNext = nextIdx < PLANETS.length;
+        sfxVictory();
+        warpFlash = 1;
+        spawnShockwave(canvasW * 0.44, canvasH * 0.56, planet.rim, 3);
+
+        if (hasNext) {
+          const nextPlanet = PLANETS[nextIdx];
+          const grant = getStarterGrant(nextPlanet);
+          state.planetIndex = nextIdx;
+          state.stage = 1;
+          state.credits = grant;
+          state.planetEarned = 0;
+          state.rigs = defaultRigs();
+          state.upgrades = {};
+          comboEnergy = 0;
+          overdriveTimer = 0;
+          overdriveCooldown = 0;
+          ringPulseTimer = 12;
+
+          showModal(
+            "🪐",
+            `${planet.name} Completed!`,
+            `Launching fresh to ${nextPlanet.name} (${nextPlanet.twistLabel}). Spend your new Skill Points to customize your build!`,
+            `+2 Skill Points (${state.skillPoints} SP available)`,
+            `Credits reset for the new world · Starter grant: ${formatNum(grant)} CR`
+          );
+        } else {
+          // Completed all 4 worlds!
+          state.stage = 4;
+          state.cyclesCompleted += 1;
+          awardSkillPoints(2); // Extra +2 SP for full system clear!
+          showModal(
+            "👑",
+            "Kepler System Conquered!",
+            "You cleared all 4 worlds! Keep pushing Mastery stages or launch a New Cycle in Skills.",
+            `+4 Skill Points (${state.skillPoints} SP available)`
+          );
+        }
+      }
+
+      saveState();
+      renderPlanetBar(true);
+      updateHud();
+      renderTabContent();
+    }
+
+    function upgradeSkillNode(nodeId) {
+      const node = getSkillNode(nodeId);
+      if (!node || node.free || hasSkill(nodeId)) return;
+      if (!isSkillUnlocked(node)) {
+        showToast("Unlock the previous connected skill first!");
+        return;
+      }
+      if (state.skillPoints < node.cost) {
+        showToast(`Need ${node.cost} SP (earn more by clearing stages!)`);
+        return;
+      }
+      state.skillPoints -= node.cost;
+      state.skills[nodeId] = 1;
+      sfxVictory();
+      showToast(`Unlocked ${node.icon} ${node.name}!`);
+      saveState();
+      updateHud();
+      renderTabContent();
+    }
+
+    function respecSkills() {
+      state.skills = { core: 1 };
+      state.skillPoints = state.totalSkillPoints;
+      sfxBuy();
+      showToast(`Respecced! All ${state.skillPoints} SP refunded.`);
+      saveState();
+      updateHud();
+      renderTabContent();
+    }
+
+    function startNewCycle() {
+      if (!state.completedPlanets["aurelia"]) {
+        showToast("Complete Aurelia first to start a new cycle!");
+        return;
+      }
+      awardSkillPoints(2);
+      state.planetIndex = 0;
+      state.stage = 1;
+      state.credits = 0;
+      state.planetEarned = 0;
+      state.rigs = defaultRigs();
+      state.upgrades = {};
+      comboEnergy = 0;
+      overdriveTimer = 0;
+      overdriveCooldown = 0;
+      warpFlash = 1;
+      sfxVictory();
+      showModal(
+        "🚀",
+        "New System Cycle!",
+        "You keep your entire Skill Tree and all Skill Points. Replay from Kepler-9 stronger than ever!",
+        `+2 Bonus Skill Points (${state.skillPoints} SP available)`
+      );
+      saveState();
+      renderPlanetBar(true);
+      updateHud();
+      renderTabContent();
+    }
+
+    function buyRig(rigId) {
+      const planet = getActivePlanet();
+      const rig = RIGS.find((r) => r.id === rigId);
+      if (!rig) return;
+      const info = getBulkBuyInfo(rig);
+      if (!info.canAfford) return;
+
+      const prevCount = state.rigs[rigId] || 0;
+      const prevM = Math.floor(prevCount / 10);
+      state.credits -= info.cost;
+      state.rigs[rigId] = prevCount + info.qty;
+      const newM = Math.floor(state.rigs[rigId] / 10);
+
+      if (newM > prevM) {
+        sfxMilestone();
+        showToast(`${rig.icon} ${rig.name} Milestone! Output ×2!`);
+        spawnShockwave(canvasW * 0.44, canvasH * 0.56, planet.vein, 2);
+      } else {
+        sfxBuy();
+      }
+      saveState();
+      updateHud();
+      renderTabContent();
+    }
+
+    function buyUpgrade(upgradeId) {
+      const u = UPGRADES.find((x) => x.id === upgradeId);
+      if (!u || state.upgrades[u.id]) return;
+      const cost = getUpgradeCost(u);
+      if (state.credits < cost) return;
+      state.credits -= cost;
+      state.upgrades[u.id] = true;
+      sfxMilestone();
+      showToast(`Unlocked: ${u.name}!`);
+      spawnShockwave(canvasW * 0.44, canvasH * 0.56, "#38bdf8", 2);
+      saveState();
+      updateHud();
+      renderTabContent();
+    }
+
+    function activateOverdrive() {
+      if (overdriveTimer > 0 || overdriveCooldown > 0) return;
+      const dur = getOverdriveDuration();
+      overdriveTimer = dur;
+      overdriveCooldown = getOverdriveCooldownDuration();
+      sfxMilestone();
+      showToast(`System Overdrive! ${getOverdriveMultiplier()}× for ${dur}s`);
+      spawnShockwave(canvasW * 0.44, canvasH * 0.56, "#38bdf8", 2);
+      updateHud();
+    }
+
+    function simulateOfflineHour() {
+      const cps = getTotalCps();
+      if (cps <= 0) {
+        showToast("Hire a Scout Drone first to earn offline!");
+        return;
+      }
+      const eff = getOfflineEfficiency();
+      const gained = cps * 3600 * eff;
+      addCredits(gained);
+      showModal(
+        "🛰️",
+        "Simulated 1h Offline",
+        `Your colony on ${getActivePlanet().name} mined at ${Math.round(eff * 100)}% efficiency while away.`,
+        `+${formatNum(gained)} CR`
+      );
+      saveState();
+      updateHud();
+      renderTabContent();
+    }
+
+    function skipToGoalForTest() {
+      const goal = getCurrentGoal();
+      const needed = Math.max(0, goal.target - state.planetEarned);
+      if (needed > 0) addCredits(needed);
+      showToast("Goal filled! Tap Claim! above the planet.");
+      updateHud();
+      renderTabContent();
+    }
+
+    /* =====================================================================
+       CLEAN V1 CANVAS SCENE
+    ===================================================================== */
+    const canvas = document.getElementById("game-canvas");
+    const ctx = canvas.getContext("2d");
+    let canvasW = 360;
+    let canvasH = 224;
+
+    const stars = Array.from({ length: 66 }, (_, i) => ({
+      x: ((i * 73.1) % 100) / 100,
+      y: ((i * 41.7) % 100) / 100,
+      r: i % 3 === 0 ? 1.5 : 0.9,
+      phase: i * 1.13
+    }));
+
+    const snowFlakes = Array.from({ length: 28 }, (_, i) => ({
+      x: ((i * 37.9) % 100) / 100,
+      y: ((i * 61.3) % 100) / 100,
+      s: 12 + (i % 5) * 6,
+      r: 1.2 + (i % 2) * 0.8
+    }));
+
+    const craters = [
+      { a: -0.6, d: 0.42, r: 0.16 },
+      { a: 0.85, d: 0.52, r: 0.13 },
+      { a: 2.2, d: 0.36, r: 0.18 },
+      { a: -2.1, d: 0.58, r: 0.11 },
+      { a: 1.5, d: 0.18, r: 0.09 }
+    ];
+
+    let rockSquash = 0;
+    let rockAngle = 0;
+    let laserTimer = 0;
+    let particles = [];
+    let floatTexts = [];
+    let shockwaves = [];
+    let comet = null;
+    let nextCometIn = 42;
+    let simTime = 0;
+
+    function resizeCanvas() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvasW = Math.max(200, rect.width);
+      canvasH = Math.max(180, rect.height);
+      canvas.width = Math.floor(canvasW * dpr);
+      canvas.height = Math.floor(canvasH * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    const ro = new ResizeObserver(resizeCanvas);
+    ro.observe(canvas.parentElement);
+    resizeCanvas();
+
+    function spawnParticles(x, y, color, count = 8) {
+      for (let i = 0; i < count; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = 45 + Math.random() * 115;
+        particles.push({ x, y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd - 18, life: 0.42 + Math.random() * 0.25, maxLife: 0.67, r: 2 + Math.random() * 2.4, color });
+      }
+      if (particles.length > 90) particles = particles.slice(-90);
+    }
+
+    function spawnFloatText(x, y, text, color, big = false) {
+      floatTexts.push({ x: x + (Math.random() - 0.5) * 18, y: y - 6, vy: big ? -64 : -52, life: big ? 1.0 : 0.82, maxLife: big ? 1.0 : 0.82, text, color, big });
+      if (floatTexts.length > 22) floatTexts = floatTexts.slice(-22);
+    }
+
+    function spawnShockwave(x, y, color, count = 1) {
+      for (let i = 0; i < count; i++) {
+        shockwaves.push({ x, y, r: 42 + i * 10, maxR: 100 + i * 24, life: 0.48 + i * 0.12, maxLife: 0.48 + i * 0.12, color });
+      }
+    }
+
+    function spawnComet() {
+      const fromLeft = Math.random() > 0.5;
+      comet = { x: fromLeft ? -24 : canvasW + 24, y: 36 + Math.random() * 68, vx: fromLeft ? 74 : -74, vy: (Math.random() - 0.45) * 13 };
+      document.getElementById("comet-chip").classList.remove("hidden");
+    }
+
+    function handleCanvasTap(clientX, clientY) {
+      const rect = canvas.getBoundingClientRect();
+      const x = clientX - rect.left;
+      const y = clientY - rect.top;
+      const planet = getActivePlanet();
+
+      if (comet && Math.hypot(x - comet.x, y - comet.y) <= 38) {
+        const reward = Math.max(30, getTotalCps() * 10 + getTapValue(false) * 10) * getCometRewardMult();
+        addCredits(reward);
+        state.stats.cometsCaught += 1;
+        sfxComet();
+        spawnParticles(comet.x, comet.y, "#fde047", 18);
+        spawnShockwave(comet.x, comet.y, "#fde047", 2);
+        spawnFloatText(comet.x, comet.y, `+${formatNum(reward)}!`, "#fde047", true);
+        showToast(`Supply Comet! +${formatNum(reward)} CR`);
+        comet = null;
+        nextCometIn = getCometInterval();
+        document.getElementById("comet-chip").classList.add("hidden");
+        updateHud();
+        return;
+      }
+
+      const isCrit = Math.random() < getCritChance();
+      const gained = getTapValue(true) * (isCrit ? 5 : 1);
+      const combo = getComboMultiplier();
+      addCredits(gained);
+      state.stats.taps += 1;
+      if (isCrit) state.stats.crits += 1;
+      comboEnergy = Math.min(100, comboEnergy + 13);
+      if (combo > state.stats.bestCombo) state.stats.bestCombo = combo;
+
+      rockSquash = Math.min(0.16, rockSquash + (isCrit ? 0.13 : 0.085));
+      laserTimer = isCrit ? 0.14 : 0.09;
+      sfxTap(combo, isCrit);
+
+      spawnParticles(x, y, isCrit ? "#fb923c" : (combo >= 3 ? "#fde047" : planet.rim), isCrit ? 16 : (combo >= 3 ? 11 : 7));
+      spawnFloatText(x, y, isCrit ? `CRIT +${formatNum(gained)}!` : `+${formatNum(gained)}`, isCrit ? "#fb923c" : (combo >= 3 ? "#fde047" : "#ffffff"), isCrit);
+      if (isCrit || combo >= 3) spawnShockwave(canvasW * 0.44, canvasH * 0.56, isCrit ? "#fb923c" : "#fde047", isCrit ? 2 : 1);
+
+      if (state.stats.taps >= 4) document.getElementById("tap-hint").classList.add("hidden");
+      updateHud();
+    }
+
+    canvas.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      handleCanvasTap(e.clientX, e.clientY);
+    });
+
+    function drawStation(sx, sy, smelterCount) {
+      ctx.save();
+      ctx.translate(sx, sy + Math.sin(simTime * 1.4) * 2.5);
+      if (overdriveTimer > 0) {
+        const g = ctx.createRadialGradient(0, 0, 4, 0, 0, 40);
+        g.addColorStop(0, "rgba(56, 189, 248, 0.38)");
+        g.addColorStop(1, "rgba(56, 189, 248, 0)");
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(0, 0, 40, 0, Math.PI * 2); ctx.fill();
+      }
+      const panelW = smelterCount > 0 ? 28 : 18;
+      ctx.fillStyle = "#1e3a5f"; ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 1;
+      ctx.fillRect(-panelW - 10, -4, panelW, 8); ctx.strokeRect(-panelW - 10, -4, panelW, 8);
+      ctx.fillRect(10, -4, panelW, 8); ctx.strokeRect(10, -4, panelW, 8);
+      if (smelterCount > 0) { ctx.strokeStyle = "#94a3b8"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, 15, 0, Math.PI * 2); ctx.stroke(); }
+      ctx.fillStyle = "#cbd5e1"; ctx.beginPath(); ctx.arc(0, 0, 9.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = overdriveTimer > 0 ? "#38bdf8" : "#f59e0b"; ctx.beginPath(); ctx.arc(0, -1, 3.2, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+
+    function drawScene(dt) {
+      const planet = getActivePlanet();
+      const cx = canvasW * 0.44, cy = canvasH * 0.56;
+      const baseR = Math.min(canvasW, canvasH) * 0.255;
+      const surgeOn = planet.hasVent && isVulcanisSurge();
+
+      const bg = ctx.createLinearGradient(0, 0, 0, canvasH);
+      bg.addColorStop(0, planet.bgTop); bg.addColorStop(1, planet.bgBot);
+      ctx.fillStyle = bg; ctx.fillRect(0, 0, canvasW, canvasH);
+
+      const halo = ctx.createRadialGradient(cx, cy, baseR * 0.5, cx, cy, baseR * 2.15);
+      halo.addColorStop(0, (surgeOn ? "#f97316" : planet.vein) + (surgeOn ? "55" : "2e"));
+      halo.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(cx, cy, baseR * 2.15, 0, Math.PI * 2); ctx.fill();
+
+      for (const s of stars) {
+        const alpha = 0.35 + 0.55 * (0.5 + 0.5 * Math.sin(simTime * 1.8 + s.phase));
+        ctx.fillStyle = `rgba(226,232,240,${alpha.toFixed(2)})`;
+        ctx.beginPath(); ctx.arc(s.x * canvasW, s.y * canvasH, s.r, 0, Math.PI * 2); ctx.fill();
+      }
+
+      if (planet.hasSnow) {
+        ctx.fillStyle = "rgba(186, 230, 253, 0.48)";
+        for (const f of snowFlakes) {
+          ctx.beginPath(); ctx.arc((f.x * canvasW + simTime * f.s * 0.35) % canvasW, (f.y * canvasH + simTime * f.s) % canvasH, f.r, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+
+      const stX = canvasW * 0.82, stY = canvasH * 0.25;
+      drawStation(stX, stY, state.rigs.smelter || 0);
+
+      const droneVis = Math.min(6, state.rigs.drone || 0);
+      if (droneVis > 0) {
+        ctx.strokeStyle = "rgba(148, 163, 184, 0.14)"; ctx.lineWidth = 1; ctx.setLineDash([4, 6]);
+        ctx.beginPath(); ctx.ellipse(cx, cy, baseR + 28, baseR * 0.72 + 18, -0.18, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+      }
+
+      const shuttleVis = Math.min(4, state.rigs.shuttle || 0);
+      for (let i = 0; i < shuttleVis; i++) {
+        const t = (simTime * 0.42 + i / shuttleVis) % 1;
+        const going = t < 0.5, u = going ? t * 2 : (1 - t) * 2;
+        ctx.fillStyle = going ? planet.rim : "#e2e8f0";
+        ctx.beginPath(); ctx.arc(cx + (stX - cx) * u + Math.sin(u * Math.PI) * (going ? -18 : 18), cy + (stY - cy) * u + Math.sin(u * Math.PI) * (going ? -16 : 10), 3.6, 0, Math.PI * 2); ctx.fill();
+      }
+
+      if (planet.hasRings) {
+        ctx.save(); ctx.translate(cx, cy); ctx.rotate(-0.22);
+        ctx.strokeStyle = "rgba(253, 224, 71, 0.35)"; ctx.lineWidth = 10;
+        ctx.beginPath(); ctx.ellipse(0, 0, baseR * 1.72, baseR * 0.42, 0, Math.PI, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = "rgba(52, 211, 153, 0.32)"; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.ellipse(0, 0, baseR * 1.92, baseR * 0.48, 0, Math.PI, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+      }
+
+      for (let i = shockwaves.length - 1; i >= 0; i--) {
+        const w = shockwaves[i]; w.life -= dt;
+        if (w.life <= 0) { shockwaves.splice(i, 1); continue; }
+        const p = 1 - w.life / w.maxLife;
+        ctx.strokeStyle = w.color; ctx.globalAlpha = (1 - p) * 0.65; ctx.lineWidth = 2.5 * (1 - p) + 0.5;
+        ctx.beginPath(); ctx.arc(w.x, w.y, w.r + (w.maxR - w.r) * p, 0, Math.PI * 2); ctx.stroke(); ctx.globalAlpha = 1;
+      }
+
+      rockSquash = Math.max(0, rockSquash - dt * 0.65); rockAngle += dt * 0.14;
+      ctx.save(); ctx.translate(cx, cy); ctx.scale(1 + rockSquash, 1 - rockSquash * 0.7);
+      const bodyGrad = ctx.createRadialGradient(-baseR * 0.3, -baseR * 0.35, baseR * 0.15, 0, 0, baseR);
+      bodyGrad.addColorStop(0, planet.bodyTop); bodyGrad.addColorStop(1, planet.bodyBot);
+      ctx.fillStyle = bodyGrad; ctx.beginPath(); ctx.arc(0, 0, baseR, 0, Math.PI * 2); ctx.fill();
+
+      ctx.save(); ctx.beginPath(); ctx.arc(0, 0, baseR, 0, Math.PI * 2); ctx.clip();
+      if (planet.hasRings) {
+        ctx.fillStyle = "rgba(255,255,255,0.12)"; ctx.fillRect(-baseR, -baseR * 0.45, baseR * 2, baseR * 0.18);
+        ctx.fillStyle = "rgba(52,211,153,0.16)"; ctx.fillRect(-baseR, baseR * 0.05, baseR * 2, baseR * 0.2);
+        ctx.fillStyle = "rgba(255,255,255,0.09)"; ctx.fillRect(-baseR, baseR * 0.42, baseR * 2, baseR * 0.14);
+      } else {
+        ctx.rotate(rockAngle);
+        for (const c of craters) {
+          ctx.fillStyle = "rgba(0,0,0,0.22)"; ctx.beginPath(); ctx.arc(Math.cos(c.a) * baseR * c.d, Math.sin(c.a) * baseR * c.d, baseR * c.r, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = "rgba(255,255,255,0.08)"; ctx.lineWidth = 1; ctx.stroke();
+        }
+        ctx.strokeStyle = surgeOn ? "#fde047" : planet.vein; ctx.lineWidth = surgeOn ? 3.8 : 3;
+        ctx.globalAlpha = surgeOn ? 1 : 0.72 + 0.28 * Math.sin(simTime * 3.2);
+        ctx.beginPath();
+        ctx.moveTo(-baseR * 0.55, -baseR * 0.18); ctx.lineTo(-baseR * 0.15, -baseR * 0.04); ctx.lineTo(baseR * 0.22, -baseR * 0.32);
+        ctx.moveTo(-baseR * 0.15, -baseR * 0.04); ctx.lineTo(baseR * 0.18, baseR * 0.36); ctx.lineTo(baseR * 0.5, baseR * 0.28);
+        ctx.stroke();
+        ctx.fillStyle = surgeOn ? "#fef08a" : planet.rim;
+        [[-0.15, -0.04], [0.22, -0.32], [0.18, 0.36]].forEach(([nx, ny]) => { ctx.beginPath(); ctx.arc(nx * baseR, ny * baseR, 3.8, 0, Math.PI * 2); ctx.fill(); });
+        ctx.globalAlpha = 1;
+      }
+      ctx.restore();
+
+      ctx.strokeStyle = surgeOn || getComboMultiplier() >= 3 ? "#fde047" : planet.rim + "aa";
+      ctx.lineWidth = surgeOn || getComboMultiplier() >= 3 ? 2.8 : 1.6;
+      ctx.beginPath(); ctx.arc(0, 0, baseR, 0, Math.PI * 2); ctx.stroke();
+
+      if ((state.rigs.drill || 0) > 0) {
+        ctx.save(); ctx.rotate(-0.6); const b = Math.sin(simTime * 16) * 1.4;
+        ctx.fillStyle = "#e2e8f0"; ctx.fillRect(-5, -baseR - 10 + b, 10, 12);
+        ctx.fillStyle = planet.vein; ctx.beginPath(); ctx.moveTo(-4, -baseR + 2 + b); ctx.lineTo(4, -baseR + 2 + b); ctx.lineTo(0, -baseR + 9 + b); ctx.closePath(); ctx.fill();
+        ctx.restore();
+      }
+      ctx.restore();
+
+      if (planet.hasRings) {
+        ctx.save(); ctx.translate(cx, cy); ctx.rotate(-0.22);
+        ctx.strokeStyle = "rgba(253, 224, 71, 0.62)"; ctx.lineWidth = 9;
+        ctx.beginPath(); ctx.ellipse(0, 0, baseR * 1.72, baseR * 0.42, 0, 0, Math.PI); ctx.stroke();
+        ctx.strokeStyle = "rgba(52, 211, 153, 0.55)"; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.ellipse(0, 0, baseR * 1.92, baseR * 0.48, 0, 0, Math.PI); ctx.stroke();
+        ctx.restore();
+      }
+
+      for (let i = 0; i < droneVis; i++) {
+        const ang = simTime * (0.95 + i * 0.08) + (i * Math.PI * 2) / droneVis;
+        const dx = cx + Math.cos(ang) * (baseR + 28), dy = cy + Math.sin(ang) * (baseR * 0.72 + 18);
+        if (Math.sin(simTime * 4 + i * 1.7) > 0.45) {
+          ctx.strokeStyle = planet.rim + "88"; ctx.lineWidth = 1.4;
+          ctx.beginPath(); ctx.moveTo(dx, dy); ctx.lineTo(cx + Math.cos(ang) * baseR * 0.86, cy + Math.sin(ang) * baseR * 0.86); ctx.stroke();
+        }
+        ctx.fillStyle = "#e2e8f0"; ctx.beginPath(); ctx.arc(dx, dy, 4, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#38bdf8"; ctx.beginPath(); ctx.arc(dx, dy, 1.8, 0, Math.PI * 2); ctx.fill();
+      }
+
+      if (laserTimer > 0) {
+        laserTimer -= dt;
+        ctx.strokeStyle = "rgba(253, 224, 71, 0.75)"; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.moveTo(stX - 6, stY + 8); ctx.lineTo(cx + baseR * 0.25, cy - baseR * 0.2); ctx.stroke();
+      }
+
+      if ((state.rigs.quantum || 0) > 0) {
+        ctx.save(); ctx.translate(cx, cy); ctx.strokeStyle = "rgba(56, 189, 248, 0.34)"; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.ellipse(0, 0, baseR + 39, baseR * 0.42, Math.sin(simTime * 0.5) * 0.15, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+      }
+
+      if (comet) {
+        comet.x += comet.vx * dt; comet.y += comet.vy * dt;
+        const tailDir = comet.vx > 0 ? -1 : 1;
+        const tGrad = ctx.createLinearGradient(comet.x, comet.y, comet.x + tailDir * 52, comet.y - comet.vy * 0.4);
+        tGrad.addColorStop(0, "rgba(253, 224, 71, 0.85)"); tGrad.addColorStop(1, "rgba(253, 224, 71, 0)");
+        ctx.strokeStyle = tGrad; ctx.lineWidth = 10; ctx.lineCap = "round";
+        ctx.beginPath(); ctx.moveTo(comet.x, comet.y); ctx.lineTo(comet.x + tailDir * 52, comet.y - comet.vy * 0.4); ctx.stroke();
+        ctx.fillStyle = "#fef08a"; ctx.beginPath(); ctx.arc(comet.x, comet.y, 10, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.arc(comet.x, comet.y, 5, 0, Math.PI * 2); ctx.fill();
+        if (comet.x < -60 || comet.x > canvasW + 60) {
+          comet = null; nextCometIn = getCometInterval(); document.getElementById("comet-chip").classList.add("hidden");
+        }
+      } else {
+        nextCometIn -= dt;
+        if (nextCometIn <= 0) spawnComet();
+      }
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i]; p.life -= dt;
+        if (p.life <= 0) { particles.splice(i, 1); continue; }
+        p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 120 * dt;
+        ctx.globalAlpha = Math.max(0, p.life / p.maxLife); ctx.fillStyle = p.color;
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      ctx.textAlign = "center";
+      for (let i = floatTexts.length - 1; i >= 0; i--) {
+        const f = floatTexts[i]; f.life -= dt;
+        if (f.life <= 0) { floatTexts.splice(i, 1); continue; }
+        f.y += f.vy * dt; f.vy *= 0.94;
+        ctx.font = f.big ? "900 16px -apple-system, BlinkMacSystemFont, sans-serif" : "800 14px -apple-system, BlinkMacSystemFont, sans-serif";
+        ctx.globalAlpha = Math.max(0, f.life / f.maxLife);
+        ctx.fillStyle = "#000000aa"; ctx.fillText(f.text, f.x + 1, f.y + 1);
+        ctx.fillStyle = f.color; ctx.fillText(f.text, f.x, f.y);
+      }
+      ctx.globalAlpha = 1;
+
+      if (warpFlash > 0) {
+        warpFlash = Math.max(0, warpFlash - dt * 3.2);
+        ctx.fillStyle = `rgba(255,255,255,${(warpFlash * 0.45).toFixed(2)})`;
+        ctx.fillRect(0, 0, canvasW, canvasH);
+      }
+    }
+
+    /* =====================================================================
+       UI & INTERACTIVE SKILL TREE RENDERING
+    ===================================================================== */
+    let lastPlanetBarSig = "";
+    function renderPlanetBar(force = false) {
+      const sig = `${state.planetIndex}|${PLANETS.map((p) => (state.completedPlanets[p.id] ? "1" : "0")).join("")}`;
+      if (!force && sig === lastPlanetBarSig) return;
+      lastPlanetBarSig = sig;
+
+      document.getElementById("planet-bar").innerHTML = PLANETS.map((p, idx) => {
+        const isCurrent = idx === state.planetIndex;
+        const isCleared = Boolean(state.completedPlanets[p.id]);
+        return `
+          <div class="shrink-0 px-2.5 py-1 rounded-lg border text-xs flex items-center gap-1.5 ${
+            isCurrent
+              ? "bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)] font-bold"
+              : isCleared
+                ? "bg-[var(--background)] text-[var(--foreground)] border-[var(--success)] font-semibold"
+                : "bg-[var(--background)] text-[var(--muted-foreground)] border-[var(--border)] opacity-60"
+          }">
+            <span class="w-2.5 h-2.5 rounded-full shrink-0 border border-white/25" style="background:${isCurrent || isCleared ? p.vein : "#64748b"}"></span>
+            <span class="whitespace-nowrap">${p.name}</span>
+            ${isCleared ? `<span style="color:var(--success)">✓</span>` : (!isCurrent ? `<span>🔒</span>` : "")}
+          </div>
+        `;
+      }).join("");
+    }
+
+    function updateHud() {
+      const planet = getActivePlanet();
+      const cps = getTotalCps();
+      const surgeOn = planet.hasVent && isVulcanisSurge();
+      const goal = getCurrentGoal();
+
+      document.getElementById("sector-badge").style.background = planet.vein;
+      document.getElementById("planet-header-label").textContent = state.stage > 3
+        ? `${planet.name} · Mastery ${state.stage - 3}`
+        : `${planet.name} · Stage ${state.stage}/3`;
+      document.getElementById("sp-count").textContent = state.skillPoints;
+      document.getElementById("credits-display").textContent = formatNum(state.credits);
+      document.getElementById("cps-display").textContent = formatNum(cps);
+      document.getElementById("tap-chip").textContent = formatNum(getTapValue(true));
+      document.getElementById("mult-chip").textContent = getTotalMultiplier().toFixed(2);
+      document.getElementById("mine-planet-title").textContent = `${planet.name} · ${planet.oreName}`;
+
+      document.getElementById("stage-pips").innerHTML = [1, 2, 3].map((s) => {
+        const done = state.stage > s || (state.stage === s && goal.ready);
+        const curr = state.stage === s && !goal.ready;
+        return `<span class="inline-block w-2.5 h-2.5 rounded-full border border-[var(--border)]" style="background:${done ? "var(--success)" : curr ? planet.vein : "var(--background)"}"></span>`;
+      }).join("");
+
+      const goalPct = Math.min(100, (goal.current / Math.max(1, goal.target)) * 100);
+      document.getElementById("goal-title").textContent = goal.ready
+        ? (goal.isFinalStage ? `🎉 Complete ${planet.name}! (+2 SP)` : `🎉 Claim +${goal.spReward} SP!`)
+        : goal.label;
+      document.getElementById("goal-numbers").textContent = `${formatNum(Math.min(goal.current, goal.target))} / ${formatNum(goal.target)}`;
+      const gBar = document.getElementById("goal-bar");
+      gBar.style.width = `${goalPct.toFixed(1)}%`;
+      gBar.style.background = goal.ready ? "var(--success)" : planet.vein;
+      const gBtn = document.getElementById("goal-claim-btn");
+      gBtn.classList.toggle("hidden", !goal.ready);
+      gBtn.textContent = goal.isFinalStage ? "Complete!" : "Claim!";
+
+      const twistChip = document.getElementById("twist-chip");
+      if (planet.hasVent) {
+        if (surgeOn) {
+          twistChip.textContent = `🔥 SURGE 2× (${Math.ceil(32 - (ventCycle % 32))}s)`;
+          twistChip.style.background = "rgba(234, 88, 12, 0.9)";
+        } else {
+          twistChip.textContent = `Magma Vent in ${Math.ceil(24 - (ventCycle % 32))}s`;
+          twistChip.style.background = "rgba(0,0,0,0.55)";
+        }
+      } else if (planet.hasRings) {
+        twistChip.textContent = `Ring Harvest in ${Math.ceil(ringPulseTimer)}s`;
+        twistChip.style.background = "rgba(0,0,0,0.55)";
+      } else {
+        twistChip.textContent = `${planet.name} · ${planet.twistLabel}`;
+        twistChip.style.background = "rgba(0,0,0,0.55)";
+      }
+
+      const combo = getComboMultiplier();
+      document.getElementById("combo-chip").textContent = `×${combo}`;
+      document.getElementById("combo-chip").style.color = combo >= 3 ? "#fde047" : "#ffffff";
+
+      const odBtn = document.getElementById("overdrive-btn");
+      const odLabel = document.getElementById("overdrive-label");
+      const odChip = document.getElementById("overdrive-active-chip");
+      const odMult = state.upgrades["overdrive_boost"] ? 3 : 2;
+      if (overdriveTimer > 0) {
+        odLabel.textContent = `${odMult}× ON`; odBtn.disabled = true;
+        odBtn.className = "tap-btn px-2.5 py-1.5 rounded-lg text-xs font-bold border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)] opacity-90";
+        odChip.classList.remove("hidden"); odChip.textContent = `${odMult}× · ${Math.ceil(overdriveTimer)}s`;
+      } else if (overdriveCooldown > 0) {
+        odLabel.textContent = `${Math.ceil(overdriveCooldown)}s`; odBtn.disabled = true;
+        odBtn.className = "tap-btn px-2.5 py-1.5 rounded-lg text-xs font-bold border border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)] opacity-70 tabular";
+        odChip.classList.add("hidden");
+      } else {
+        odLabel.textContent = `⚡ ${odMult}×`; odBtn.disabled = false;
+        odBtn.className = "tap-btn pulse-ready px-2.5 py-1.5 rounded-lg text-xs font-bold border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)]";
+        odChip.classList.add("hidden");
+      }
+
+      document.getElementById("sound-btn").textContent = state.sound ? "🔊" : "🔇";
+
+      const canTech = UPGRADES.some((u) => !state.upgrades[u.id] && state.credits >= getUpgradeCost(u));
+      const canSkill = SKILL_NODES.some((n) => !n.free && isSkillUnlocked(n) && !hasSkill(n.id) && state.skillPoints >= n.cost);
+      document.getElementById("tech-dot").classList.toggle("hidden", !canTech);
+      document.getElementById("skills-dot").classList.toggle("hidden", !canSkill);
+
+      document.querySelectorAll(".buy-mode").forEach((btn) => {
+        const active = btn.dataset.buy === state.buyMode;
+        btn.className = active
+          ? "buy-mode tap-btn px-2 py-0.5 rounded-md bg-[var(--primary)] text-[var(--primary-foreground)]"
+          : "buy-mode tap-btn px-2 py-0.5 rounded-md text-[var(--muted-foreground)]";
+      });
+
+      document.querySelectorAll(".nav-btn").forEach((btn) => {
+        const active = btn.dataset.tab === activeTab;
+        btn.style.borderTopColor = active ? "var(--primary)" : "transparent";
+        btn.classList.toggle("text-[var(--foreground)]", active);
+        btn.classList.toggle("text-[var(--muted-foreground)]", !active);
+      });
+
+      if (activeTab === "mine") {
+        RIGS.forEach((rig) => {
+          const btn = document.getElementById(`buy-rig-${rig.id}`);
+          if (!btn) return;
+          const info = getBulkBuyInfo(rig);
+          btn.disabled = !info.canAfford;
+          btn.querySelector(".btn-qty").textContent = `+${info.qty}`;
+          btn.querySelector(".btn-cost").textContent = `${formatNum(info.cost)}`;
+          btn.classList.toggle("bg-[var(--primary)]", info.canAfford);
+          btn.classList.toggle("text-[var(--primary-foreground)]", info.canAfford);
+          btn.classList.toggle("bg-[var(--card)]", !info.canAfford);
+          btn.classList.toggle("text-[var(--muted-foreground)]", !info.canAfford);
+          btn.classList.toggle("opacity-60", !info.canAfford);
+          const rateEl = document.getElementById(`rate-rig-${rig.id}`);
+          if (rateEl) {
+            const count = state.rigs[rig.id] || 0;
+            const nextM = (Math.floor(count / 10) + 1) * 10;
+            const unitRate = rig.kind === "tap"
+              ? `+${formatNum(rig.basePower * getRigMultiplier(rig, count) * getTotalMultiplier())}/tap`
+              : `${formatNum(rig.basePower * getRigMultiplier(rig, count) * getTotalMultiplier())}/sec ea`;
+            rateEl.textContent = `${unitRate} · ×2 at Lv ${nextM}`;
+          }
+        });
+      } else if (activeTab === "tech") {
+        document.querySelectorAll(".upgrade-buy-btn").forEach((btn) => {
+          const u = UPGRADES.find((x) => x.id === btn.dataset.upgrade);
+          if (!u) return;
+          const canBuy = state.credits >= getUpgradeCost(u);
+          btn.disabled = !canBuy;
+          btn.classList.toggle("bg-[var(--primary)]", canBuy);
+          btn.classList.toggle("text-[var(--primary-foreground)]", canBuy);
+          btn.classList.toggle("bg-[var(--background)]", !canBuy);
+          btn.classList.toggle("text-[var(--muted-foreground)]", !canBuy);
+          btn.classList.toggle("opacity-60", !canBuy);
+        });
+      }
+    }
+
+    function renderSkillTreeHtml() {
+      const lines = SKILL_EDGES.map(([fromId, toId]) => {
+        const a = getSkillNode(fromId);
+        const b = getSkillNode(toId);
+        const active = hasSkill(fromId) && hasSkill(toId);
+        const avail = hasSkill(fromId);
+        const stroke = active ? b.accent : (avail ? "var(--foreground)" : "var(--border)");
+        const opacity = active ? "0.95" : (avail ? "0.35" : "0.5");
+        return `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="${stroke}" stroke-opacity="${opacity}" vector-effect="non-scaling-stroke" style="stroke-width:${active ? 3 : 2}px" />`;
+      }).join("");
+
+      const nodes = SKILL_NODES.map((n) => {
+        const owned = hasSkill(n.id);
+        const unlocked = isSkillUnlocked(n);
+        const selected = n.id === selectedSkillId;
+        const canBuy = !n.free && unlocked && !owned && state.skillPoints >= n.cost;
+        const borderCol = selected ? "var(--foreground)" : (owned ? n.accent : (canBuy ? "var(--success)" : "var(--border)"));
+        const bgCol = owned ? "var(--card)" : "var(--background)";
+        const isCap = n.id === "star_sovereign";
+        const sizeCls = isCap ? "min-w-[56px] h-[46px] px-2" : "w-[46px] h-[46px]";
+        const badgeText = n.free ? "ON" : (owned ? "✓" : `${n.cost}SP`);
+        const badgeColor = owned ? n.accent : (canBuy ? "var(--success)" : "var(--muted-foreground)");
+        return `
+          <button type="button" data-node="${n.id}"
+            class="tree-node absolute -translate-x-1/2 -translate-y-1/2 ${sizeCls} rounded-xl flex flex-col items-center justify-center shadow-sm ${unlocked || owned ? "" : "opacity-45"} ${canBuy ? "pulse-ready" : ""}"
+            style="left:${n.x}%; top:${n.y}%; background:${bgCol}; border:2px solid ${borderCol}; ${selected ? "box-shadow:0 0 0 2px var(--primary);" : ""}">
+            <span class="text-base leading-none">${n.icon}</span>
+            <span class="text-[12px] font-extrabold tabular leading-tight mt-0.5" style="color:${badgeColor}">${badgeText}</span>
+          </button>
+        `;
+      }).join("");
+
+      const sel = getSkillNode(selectedSkillId) || SKILL_NODES[1];
+      const selOwned = hasSkill(sel.id);
+      const selUnlocked = isSkillUnlocked(sel);
+      const selCanBuy = !sel.free && selUnlocked && !selOwned && state.skillPoints >= sel.cost;
+      const ownedCount = SKILL_NODES.filter((n) => !n.free && hasSkill(n.id)).length;
+      const totalPurchasable = SKILL_NODES.filter((n) => !n.free).length;
+
+      return `
+        <!-- Sticky header + selected skill card so Unlock is always one tap away -->
+        <div class="sticky top-0 z-10 bg-[var(--background)] pb-2 -mx-3 px-3 pt-0.5 space-y-2 border-b border-[var(--card-border)]">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <div class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">Skill Tree · ${ownedCount}/${totalPurchasable}</div>
+              <div class="text-xs text-[var(--foreground)] font-semibold tabular">Available: <span class="text-[var(--success)]">${state.skillPoints} SP</span> <span class="text-[var(--muted-foreground)] font-normal">(${state.totalSkillPoints} total)</span></div>
+            </div>
+            <button id="respec-btn" type="button" data-armed="0" class="tap-btn px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--card)] text-xs font-semibold text-[var(--muted-foreground)]">
+              ↺ Respec
+            </button>
+          </div>
+
+          <div class="rounded-xl border border-[var(--border)] bg-[var(--card)] p-2.5 space-y-1.5 shadow-sm">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="text-lg shrink-0">${sel.icon}</span>
+                <div class="min-w-0">
+                  <div class="font-bold text-sm truncate leading-tight">${sel.name}</div>
+                  <div class="text-xs font-semibold" style="color:${sel.accent}">${sel.branch} Branch</div>
+                </div>
+              </div>
+              ${
+                sel.free
+                  ? `<span class="text-xs font-bold text-[var(--success)] px-2">Active</span>`
+                  : selOwned
+                    ? `<span class="text-xs font-bold text-[var(--success)] px-2">Unlocked ✓</span>`
+                    : `<button id="buy-skill-btn" type="button" ${selCanBuy ? "" : "disabled"}
+                        class="tap-btn shrink-0 px-3 py-1.5 rounded-lg border border-[var(--border)] text-xs font-extrabold ${
+                          selCanBuy
+                            ? "bg-[var(--primary)] text-[var(--primary-foreground)]"
+                            : "bg-[var(--background)] text-[var(--muted-foreground)] opacity-60"
+                        }">${!selUnlocked ? "Locked" : `Unlock · ${sel.cost} SP`}</button>`
+              }
+            </div>
+            <p class="text-xs text-[var(--muted-foreground)] leading-snug">${sel.effectText}</p>
+          </div>
+        </div>
+
+        <!-- Branch headers -->
+        <div class="grid grid-cols-3 text-center text-xs font-bold pt-1">
+          <span style="color:#f59e0b">Active (Tap)</span>
+          <span style="color:#38bdf8">Auto (Idle)</span>
+          <span style="color:#10b981">Surge (Boost)</span>
+        </div>
+
+        <!-- Tall single-purchase SVG-connected Skill Tree -->
+        <div class="relative w-full rounded-2xl border border-[var(--border)] bg-[var(--card)] overflow-hidden" style="height: 560px;">
+          <svg class="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 100 100" preserveAspectRatio="none">
+            ${lines}
+          </svg>
+          ${nodes}
+        </div>
+      `;
+    }
+
+    function renderTabContent() {
+      const container = document.getElementById("tab-content");
+      document.getElementById("mine-toolbar").classList.toggle("hidden", activeTab !== "mine");
+      const planet = getActivePlanet();
+
+      if (activeTab === "mine") {
+        const cards = RIGS.map((rig) => {
+          const count = state.rigs[rig.id] || 0;
+          const info = getBulkBuyInfo(rig);
+          const nextM = (Math.floor(count / 10) + 1) * 10;
+          const progress = ((count % 10) / 10) * 100;
+          const unitRate = rig.kind === "tap"
+            ? `+${formatNum(rig.basePower * getRigMultiplier(rig, count) * getTotalMultiplier())}/tap`
+            : `${formatNum(rig.basePower * getRigMultiplier(rig, count) * getTotalMultiplier())}/sec ea`;
+
+          return `
+            <div class="rounded-xl border border-[var(--border)] bg-[var(--card)] p-2.5 flex items-center gap-2.5">
+              <div class="w-10 h-10 rounded-lg bg-[var(--background)] border border-[var(--card-border)] flex items-center justify-center text-xl shrink-0">
+                ${rig.icon}
+              </div>
+              <div class="flex-1 min-w-0">
+                <div class="flex items-center justify-between gap-1">
+                  <span class="font-bold text-sm truncate">${rig.name}</span>
+                  <span class="text-xs font-bold tabular text-[var(--muted-foreground)] shrink-0">Lv ${count}</span>
+                </div>
+                <div id="rate-rig-${rig.id}" class="text-xs text-[var(--muted-foreground)] truncate">${unitRate} · ×2 at Lv ${nextM}</div>
+                <div class="w-full h-1.5 rounded-full bg-[var(--background)] mt-1.5 overflow-hidden">
+                  <div class="h-full rounded-full transition-all duration-150" style="width:${progress}%; background:${planet.vein}"></div>
+                </div>
+              </div>
+              <button id="buy-rig-${rig.id}" type="button" data-rig="${rig.id}" ${info.canAfford ? "" : "disabled"}
+                class="rig-buy-btn tap-btn shrink-0 min-w-[74px] px-2.5 py-2 rounded-lg border border-[var(--border)] flex flex-col items-center leading-tight ${
+                  info.canAfford
+                    ? "bg-[var(--primary)] text-[var(--primary-foreground)]"
+                    : "bg-[var(--card)] text-[var(--muted-foreground)] opacity-60"
+                }">
+                <span class="btn-qty text-xs font-extrabold">+${info.qty}</span>
+                <span class="btn-cost text-xs tabular">${formatNum(info.cost)}</span>
+              </button>
+            </div>
+          `;
+        }).join("");
+
+        container.innerHTML = cards;
+        container.querySelectorAll(".rig-buy-btn").forEach((b) => {
+          b.addEventListener("click", () => buyRig(b.dataset.rig));
+        });
+      } else if (activeTab === "tech") {
+        const upgradeCards = UPGRADES.map((u) => {
+          const owned = Boolean(state.upgrades[u.id]);
+          const cost = getUpgradeCost(u);
+          const canBuy = !owned && state.credits >= cost;
+          return `
+            <div class="rounded-xl border border-[var(--border)] bg-[var(--card)] p-2.5 flex items-center gap-2.5">
+              <div class="w-9 h-9 rounded-lg bg-[var(--background)] border border-[var(--card-border)] flex items-center justify-center text-lg shrink-0">${u.icon}</div>
+              <div class="flex-1 min-w-0">
+                <div class="font-bold text-sm truncate">${u.name}</div>
+                <div class="text-xs text-[var(--muted-foreground)]">${u.desc}</div>
+              </div>
+              ${
+                owned
+                  ? `<span class="text-xs font-bold text-[var(--success)] px-2">Done</span>`
+                  : `<button type="button" data-upgrade="${u.id}" ${canBuy ? "" : "disabled"}
+                      class="upgrade-buy-btn tap-btn shrink-0 px-3 py-1.5 rounded-lg text-xs font-bold tabular border border-[var(--border)] ${
+                        canBuy ? "bg-[var(--primary)] text-[var(--primary-foreground)]" : "bg-[var(--background)] text-[var(--muted-foreground)] opacity-60"
+                      }">${formatNum(cost)}</button>`
+              }
+            </div>
+          `;
+        }).join("");
+
+        container.innerHTML = `
+          <div class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">${planet.name} Research</div>
+          <p class="text-xs text-[var(--muted-foreground)] pb-1">Tech resets on each new planet—your Skill Tree stays forever!</p>
+          <div class="space-y-2">${upgradeCards}</div>
+        `;
+        container.querySelectorAll(".upgrade-buy-btn").forEach((b) => {
+          b.addEventListener("click", () => buyUpgrade(b.dataset.upgrade));
+        });
+      } else {
+        const canCycle = Boolean(state.completedPlanets["aurelia"]);
+        container.innerHTML = `
+          ${renderSkillTreeHtml()}
+
+          <div class="rounded-xl border border-[var(--border)] bg-[var(--card)] p-3 space-y-2 mt-2">
+            <div class="flex items-center justify-between">
+              <div>
+                <div class="font-bold text-sm">🚀 New System Cycle</div>
+                <div class="text-xs text-[var(--muted-foreground)]">Replay all 4 planets for +2 bonus SP</div>
+              </div>
+              <span class="text-xs font-bold tabular text-[var(--muted-foreground)]">Cycle ${state.cyclesCompleted + 1}</span>
+            </div>
+            <button id="cycle-btn" type="button" ${canCycle ? "" : "disabled"}
+              class="tap-btn w-full py-2 rounded-lg text-xs font-bold border border-[var(--border)] ${
+                canCycle ? "bg-[var(--primary)] text-[var(--primary-foreground)]" : "bg-[var(--background)] text-[var(--muted-foreground)] opacity-60"
+              }">
+              ${canCycle ? "Start New Cycle (+2 SP)" : "Complete Aurelia to unlock"}
+            </button>
+          </div>
+
+          <div class="rounded-xl border border-[var(--border)] bg-[var(--card)] p-3 space-y-2">
+            <div class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">Prototype Tester Tools</div>
+            <div class="grid grid-cols-3 gap-1.5">
+              <button id="add-sp-btn" type="button" class="tap-btn py-2 px-1.5 rounded-lg border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)] text-xs font-semibold">
+                🌳 +3 SP
+              </button>
+              <button id="skip-goal-btn" type="button" class="tap-btn py-2 px-1.5 rounded-lg border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)] text-xs font-semibold">
+                ⏩ Fill Goal
+              </button>
+              <button id="sim-offline-btn" type="button" class="tap-btn py-2 px-1.5 rounded-lg border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)] text-xs font-semibold">
+                🛰️ +1h
+              </button>
+            </div>
+          </div>
+
+          <div class="rounded-xl border border-[var(--border)] bg-[var(--card)] p-3 space-y-1 text-xs">
+            <div class="font-semibold uppercase tracking-wider text-[var(--muted-foreground)] pb-1">Stats</div>
+            <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">Stages Cleared</span><span class="font-bold tabular">${state.stats.stagesCleared}</span></div>
+            <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">Critical Taps</span><span class="font-bold tabular">${state.stats.crits}</span></div>
+            <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">Comets Caught</span><span class="font-bold tabular">${state.stats.cometsCaught}</span></div>
+            <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">Lifetime Earned</span><span class="font-bold tabular">${formatNum(state.stats.lifetimeEarned)} CR</span></div>
+          </div>
+
+          <div class="pt-1 pb-2 text-center">
+            <button id="reset-btn" type="button" data-armed="0" class="tap-btn text-xs text-[var(--error)] underline opacity-80">
+              Reset Prototype Save
+            </button>
+          </div>
+        `;
+
+        container.querySelectorAll(".tree-node").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            selectedSkillId = btn.dataset.node;
+            sfxTap(1);
+            renderTabContent();
+          });
+        });
+        const buySkillBtn = document.getElementById("buy-skill-btn");
+        if (buySkillBtn) buySkillBtn.addEventListener("click", () => upgradeSkillNode(selectedSkillId));
+
+        let respecTimer = null;
+        document.getElementById("respec-btn").addEventListener("click", (e) => {
+          const btn = e.currentTarget;
+          if (state.totalSkillPoints <= 0) { showToast("Earn Skill Points first!"); return; }
+          if (btn.dataset.armed !== "1") {
+            btn.dataset.armed = "1"; btn.textContent = "Confirm Respec";
+            clearTimeout(respecTimer);
+            respecTimer = setTimeout(() => { btn.dataset.armed = "0"; btn.textContent = "↺ Respec"; }, 3000);
+            return;
+          }
+          clearTimeout(respecTimer);
+          respecSkills();
+        });
+
+        document.getElementById("cycle-btn").addEventListener("click", startNewCycle);
+        document.getElementById("add-sp-btn").addEventListener("click", () => {
+          awardSkillPoints(3);
+          sfxMilestone();
+          showToast("+3 Test Skill Points added!");
+          saveState(); updateHud(); renderTabContent();
+        });
+        document.getElementById("skip-goal-btn").addEventListener("click", skipToGoalForTest);
+        document.getElementById("sim-offline-btn").addEventListener("click", simulateOfflineHour);
+
+        let resetTimer = null;
+        document.getElementById("reset-btn").addEventListener("click", (e) => {
+          const btn = e.currentTarget;
+          if (btn.dataset.armed !== "1") {
+            btn.dataset.armed = "1"; btn.textContent = "Tap again to confirm reset";
+            clearTimeout(resetTimer);
+            resetTimer = setTimeout(() => { btn.dataset.armed = "0"; btn.textContent = "Reset Prototype Save"; }, 3500);
+            return;
+          }
+          clearTimeout(resetTimer);
+          localStorage.removeItem(SAVE_KEY);
+          state = defaultState();
+          selectedSkillId = "tap_1";
+          comboEnergy = 0; overdriveTimer = 0; overdriveCooldown = 0;
+          document.getElementById("tap-hint").classList.remove("hidden");
+          renderPlanetBar(true); updateHud(); renderTabContent();
+          showToast("Prototype reset");
+        });
+      }
+    }
+
+    /* =====================================================================
+       EVENT LISTENERS
+    ===================================================================== */
+    document.getElementById("goal-claim-btn").addEventListener("click", claimCurrentGoal);
+    document.getElementById("overdrive-btn").addEventListener("click", activateOverdrive);
+    document.getElementById("sound-btn").addEventListener("click", () => {
+      state.sound = !state.sound; saveState(); updateHud();
+      if (state.sound) sfxTap(1);
+    });
+    document.querySelectorAll(".buy-mode").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.buyMode = btn.dataset.buy; sfxTap(1); updateHud(); renderTabContent();
+      });
+    });
+    document.querySelectorAll(".nav-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        activeTab = btn.dataset.tab; updateHud(); renderTabContent();
+      });
+    });
+
+    /* =====================================================================
+       OFFLINE PROGRESS CHECK
+    ===================================================================== */
+    (function checkOffline() {
+      const elapsedSec = Math.floor((Date.now() - state.lastSaved) / 1000);
+      const cps = getTotalCps();
+      if (elapsedSec >= 60 && cps > 0) {
+        const capped = Math.min(elapsedSec, 8 * 3600);
+        const eff = getOfflineEfficiency();
+        const earned = cps * capped * eff;
+        addCredits(earned);
+        const mins = Math.floor(capped / 60);
+        showModal(
+          "🛰️",
+          "Welcome Back, Commander!",
+          `Your colony on ${getActivePlanet().name} mined at ${Math.round(eff * 100)}% efficiency for ${mins >= 60 ? `${Math.floor(mins / 60)}h ${mins % 60}m` : `${mins}m`} while away.`,
+          `+${formatNum(earned)} CR`
+        );
+      }
+      if (state.stats.taps >= 4) document.getElementById("tap-hint").classList.add("hidden");
+    })();
+
+    /* =====================================================================
+       MAIN LOOP
+    ===================================================================== */
+    function gameLoop(now) {
+      const dt = Math.min(0.06, (now - lastFrameTime) / 1000);
+      lastFrameTime = now;
+      simTime += dt;
+      ventCycle += dt;
+      state.stats.playSeconds += dt;
+
+      const cps = getTotalCps();
+      if (cps > 0) addCredits(cps * dt);
+
+      const planet = getActivePlanet();
+      if (planet.hasRings) {
+        ringPulseTimer -= dt;
+        if (ringPulseTimer <= 0) {
+          ringPulseTimer = 12;
+          const burst = Math.max(250, cps * 3 + getTapValue(false) * 4);
+          addCredits(burst);
+          spawnShockwave(canvasW * 0.44, canvasH * 0.56, "#6ee7b7", 2);
+          spawnFloatText(canvasW * 0.44, canvasH * 0.34, `RING +${formatNum(burst)}`, "#6ee7b7", true);
+          sfxComet();
+        }
+      }
+
+      if (comboEnergy > 0) comboEnergy = Math.max(0, comboEnergy - dt * getComboDecayRate());
+      if (overdriveTimer > 0) overdriveTimer = Math.max(0, overdriveTimer - dt);
+      if (overdriveCooldown > 0) overdriveCooldown = Math.max(0, overdriveCooldown - dt);
+
+      drawScene(dt);
+
+      uiTick += dt;
+      if (uiTick >= 0.12) { uiTick = 0; renderPlanetBar(false); updateHud(); }
+
+      saveTick += dt;
+      if (saveTick >= 4) { saveTick = 0; saveState(); }
+
+      requestAnimationFrame(gameLoop);
+    }
+
+    renderPlanetBar(true);
+    updateHud();
+    renderTabContent();
+    requestAnimationFrame(gameLoop);
+    setTimeout(checkForUpdate, 1500);
+    setInterval(checkForUpdate, 5 * 60 * 1000);
+  </script>
+</body>
+</html>

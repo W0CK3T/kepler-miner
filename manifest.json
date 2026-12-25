@@ -1,0 +1,19 @@
+{
+  "name": "Kepler System: Colony Miner",
+  "short_name": "Kepler Miner",
+  "description": "Idle planet mining colony game across 4 worlds with a branching Skill Tree.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0d131d",
+  "theme_color": "#0d131d",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
