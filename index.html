@@ -16,7 +16,7 @@
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
   <link rel="apple-touch-icon" href="./icon.svg" />
   <link rel="manifest" href="./manifest.json" />
-  <link rel="stylesheet" href="./styles.css?v=1.0.1" />
+  <link rel="stylesheet" href="./styles.css?v=1.0.2" />
 </head>
 <body class="bg-[var(--background)] text-[var(--foreground)] antialiased">
   <div id="app" class="h-full max-w-md mx-auto flex flex-col border-x border-[var(--border)] bg-[var(--background)] relative">
@@ -77,6 +77,12 @@
       <div class="pointer-events-none absolute top-2 left-2.5">
         <span id="twist-chip" class="px-2 py-0.5 rounded-full bg-black/55 border border-white/15 text-xs font-semibold text-white/95 whitespace-nowrap">
           Kepler-9 · Balanced
+        </span>
+      </div>
+
+      <div class="pointer-events-none absolute top-9 left-2.5">
+        <span id="laser-chip" class="px-2 py-0.5 rounded-full bg-black/55 border border-white/15 text-xs font-semibold text-white/90 tabular whitespace-nowrap">
+          🔦 10.0s
         </span>
       </div>
 
@@ -166,7 +172,7 @@
        - Free Respec so players can test different builds anytime!
     ===================================================================== */
 
-    const APP_VERSION = "1.0.1";
+    const APP_VERSION = "1.0.2";
     const SAVE_VERSION = 7;
     // Permanent save key — DO NOT rename across updates so player progress stays intact!
     const SAVE_KEY = "kepler_system_v7";
@@ -247,15 +253,16 @@
     ];
 
     const UPGRADES = [
-      { id: "beam_2x",        name: "Focused Beam Lens",  icon: "🔆", desc: "Laser Pickaxe ×2 power",     baseCost: 200,    apply: { target: "pick", mult: 2 } },
-      { id: "drone_ai",       name: "Fleet Swarm AI",     icon: "🧠", desc: "Scout Drones ×2 output",     baseCost: 900,    apply: { target: "drone", mult: 2 } },
-      { id: "combo_cap",      name: "Thermal Capacitors", icon: "🌡️", desc: "Max tap combo rises to ×5",  baseCost: 3000,   apply: { target: "combo", max: 5 } },
-      { id: "drill_carbide",  name: "Carbide Drill Bits", icon: "🔩", desc: "Core Drills ×2 output",      baseCost: 9500,   apply: { target: "drill", mult: 2 } },
-      { id: "magnet_hull",    name: "Cargo Mag-Network",  icon: "🧲", desc: "All auto rigs +50% output",  baseCost: 32000,  apply: { target: "autoAll", mult: 1.5 } },
-      { id: "shuttle_turbo",  name: "Ionic Thrusters",    icon: "💨", desc: "Hauler Shuttles ×2 output",  baseCost: 85000,  apply: { target: "shuttle", mult: 2 } },
-      { id: "smelter_turbo",  name: "Plasma Crucibles",   icon: "🔥", desc: "Orbital Smelters ×2 output", baseCost: 220000, apply: { target: "smelter", mult: 2 } },
-      { id: "quantum_sync",   name: "Quantum Sync Core",  icon: "✨", desc: "Quantum Rigs ×2 output",     baseCost: 650000, apply: { target: "quantum", mult: 2 } },
-      { id: "overdrive_boost",name: "Reactor Surge Coil", icon: "⚡", desc: "Overdrive increases to 3×",  baseCost: 900000, apply: { target: "overdrive", mult: 3 } }
+      { id: "beam_2x",        name: "Focused Beam Lens",    icon: "🔆", desc: "Laser Pickaxe ×2 power",     baseCost: 200,    apply: { target: "pick", mult: 2 } },
+      { id: "drone_ai",       name: "Fleet Swarm AI",       icon: "🧠", desc: "Scout Drones ×2 output",     baseCost: 900,    apply: { target: "drone", mult: 2 } },
+      { id: "laser_cycle",    name: "Auto-Laser Capacitor", icon: "⏱️", desc: "Auto-laser fires 25% faster",baseCost: 1400,   apply: { target: "laserCycle", mult: 0.75 } },
+      { id: "combo_cap",      name: "Thermal Capacitors",   icon: "🌡️", desc: "Max tap combo rises to ×5",  baseCost: 3000,   apply: { target: "combo", max: 5 } },
+      { id: "drill_carbide",  name: "Carbide Drill Bits",   icon: "🔩", desc: "Core Drills ×2 output",      baseCost: 9500,   apply: { target: "drill", mult: 2 } },
+      { id: "magnet_hull",    name: "Cargo Mag-Network",    icon: "🧲", desc: "All auto rigs +50% output",  baseCost: 32000,  apply: { target: "autoAll", mult: 1.5 } },
+      { id: "shuttle_turbo",  name: "Ionic Thrusters",      icon: "💨", desc: "Hauler Shuttles ×2 output",  baseCost: 85000,  apply: { target: "shuttle", mult: 2 } },
+      { id: "smelter_turbo",  name: "Plasma Crucibles",     icon: "🔥", desc: "Orbital Smelters ×2 output", baseCost: 220000, apply: { target: "smelter", mult: 2 } },
+      { id: "quantum_sync",   name: "Quantum Sync Core",    icon: "✨", desc: "Quantum Rigs ×2 output",     baseCost: 650000, apply: { target: "quantum", mult: 2 } },
+      { id: "overdrive_boost",name: "Reactor Surge Coil",   icon: "⚡", desc: "Overdrive increases to 3×",  baseCost: 900000, apply: { target: "overdrive", mult: 3 } }
     ];
 
     /* ---------------------------------------------------------------------
@@ -269,46 +276,54 @@
         effectText: "Always active · +10% baseline income across all worlds."
       },
       // ACTIVE (Tap) Branch — amber
-      { id: "tap_1",  name: "Laser Edge I",   icon: "🔫", branch: "Active", accent: "#f59e0b", x: 18, y: 16, cost: 1, reqs: ["core"],   effectText: "+35% tap power across all worlds." },
-      { id: "tap_2",  name: "Laser Edge II",  icon: "🔫", branch: "Active", accent: "#f59e0b", x: 18, y: 27, cost: 1, reqs: ["tap_1"],  effectText: "Another +35% tap power (+70% total)." },
-      { id: "heat_1", name: "Heat Lock I",    icon: "🔥", branch: "Active", accent: "#f59e0b", x: 18, y: 38, cost: 1, reqs: ["tap_2"],  effectText: "Tap combo decays 20% slower." },
-      { id: "tap_3",  name: "Laser Edge III", icon: "⚡", branch: "Active", accent: "#f59e0b", x: 18, y: 49, cost: 1, reqs: ["heat_1"], effectText: "Another +35% tap power (+105% total)." },
-      { id: "heat_2", name: "Heat Lock II",   icon: "🌡️", branch: "Active", accent: "#f59e0b", x: 18, y: 60, cost: 1, reqs: ["tap_3"],  effectText: "Tap combo decays another 20% slower (-40% total)." },
-      { id: "crit_1", name: "Core Crits I",   icon: "💥", branch: "Active", accent: "#f59e0b", x: 18, y: 71, cost: 2, reqs: ["heat_2"], effectText: "12% chance on every tap for a 5× critical hit!" },
-      { id: "crit_2", name: "Core Crits II",  icon: "☄️", branch: "Active", accent: "#f59e0b", x: 18, y: 82, cost: 2, reqs: ["crit_1"], effectText: "+12% more critical hit chance (24% total!)." },
+      { id: "tap_1",  name: "Laser Edge I",   icon: "🔫", branch: "Active", accent: "#f59e0b", x: 13, y: 16, cost: 1, reqs: ["core"],   effectText: "+35% tap power across all worlds." },
+      { id: "tap_2",  name: "Laser Edge II",  icon: "🔫", branch: "Active", accent: "#f59e0b", x: 13, y: 27, cost: 1, reqs: ["tap_1"],  effectText: "Another +35% tap power (+70% total)." },
+      { id: "heat_1", name: "Heat Lock I",    icon: "🔥", branch: "Active", accent: "#f59e0b", x: 13, y: 38, cost: 1, reqs: ["tap_2"],  effectText: "Tap combo decays 20% slower." },
+      { id: "tap_3",  name: "Laser Edge III", icon: "⚡", branch: "Active", accent: "#f59e0b", x: 13, y: 49, cost: 1, reqs: ["heat_1"], effectText: "Another +35% tap power (+105% total)." },
+      { id: "heat_2", name: "Heat Lock II",   icon: "🌡️", branch: "Active", accent: "#f59e0b", x: 13, y: 60, cost: 1, reqs: ["tap_3"],  effectText: "Tap combo decays another 20% slower (-40% total)." },
+      { id: "crit_1", name: "Core Crits I",   icon: "💥", branch: "Active", accent: "#f59e0b", x: 13, y: 71, cost: 2, reqs: ["heat_2"], effectText: "12% chance on every tap for a 5× critical hit!" },
+      { id: "crit_2", name: "Core Crits II",  icon: "☄️", branch: "Active", accent: "#f59e0b", x: 13, y: 82, cost: 2, reqs: ["crit_1"], effectText: "+12% more critical hit chance (24% total!)." },
 
       // AUTO (Idle) Branch — sky blue
-      { id: "auto_1",  name: "Drone Link I",   icon: "🛸", branch: "Auto", accent: "#38bdf8", x: 50, y: 16, cost: 1, reqs: ["core"],    effectText: "+25% output from all auto rigs." },
-      { id: "auto_2",  name: "Drone Link II",  icon: "🛸", branch: "Auto", accent: "#38bdf8", x: 50, y: 27, cost: 1, reqs: ["auto_1"],  effectText: "Another +25% auto-rig output (+50% total)." },
-      { id: "bore_1",  name: "Deep Bore I",    icon: "⚙️", branch: "Auto", accent: "#38bdf8", x: 50, y: 38, cost: 1, reqs: ["auto_2"],  effectText: "All rig purchase costs are 10% cheaper." },
-      { id: "auto_3",  name: "Drone Link III", icon: "🔩", branch: "Auto", accent: "#38bdf8", x: 50, y: 49, cost: 1, reqs: ["bore_1"],  effectText: "Another +25% auto-rig output (+75% total)." },
-      { id: "bore_2",  name: "Deep Bore II",   icon: "🛠️", branch: "Auto", accent: "#38bdf8", x: 50, y: 60, cost: 1, reqs: ["auto_3"],  effectText: "Rig costs drop another 10% (-20% total)." },
-      { id: "fleet_1", name: "Fleet AI I",     icon: "🛰️", branch: "Auto", accent: "#38bdf8", x: 50, y: 71, cost: 2, reqs: ["bore_2"],  effectText: "Offline earnings rise to 70% & +25% Smelter/Quantum output." },
-      { id: "fleet_2", name: "Fleet AI II",    icon: "💎", branch: "Auto", accent: "#38bdf8", x: 50, y: 82, cost: 2, reqs: ["fleet_1"], effectText: "Offline earnings rise to 90% & another +25% Smelter/Quantum." },
+      { id: "auto_1",  name: "Drone Link I",   icon: "🛸", branch: "Auto", accent: "#38bdf8", x: 38, y: 16, cost: 1, reqs: ["core"],    effectText: "+25% output from all auto rigs." },
+      { id: "auto_2",  name: "Drone Link II",  icon: "🛸", branch: "Auto", accent: "#38bdf8", x: 38, y: 27, cost: 1, reqs: ["auto_1"],  effectText: "Another +25% auto-rig output (+50% total)." },
+      { id: "bore_1",  name: "Deep Bore I",    icon: "⚙️", branch: "Auto", accent: "#38bdf8", x: 38, y: 38, cost: 1, reqs: ["auto_2"],  effectText: "All rig purchase costs are 10% cheaper." },
+      { id: "auto_3",  name: "Drone Link III", icon: "🔩", branch: "Auto", accent: "#38bdf8", x: 38, y: 49, cost: 1, reqs: ["bore_1"],  effectText: "Another +25% auto-rig output (+75% total)." },
+      { id: "bore_2",  name: "Deep Bore II",   icon: "🛠️", branch: "Auto", accent: "#38bdf8", x: 38, y: 60, cost: 1, reqs: ["auto_3"],  effectText: "Rig costs drop another 10% (-20% total)." },
+      { id: "fleet_1", name: "Fleet AI I",     icon: "🛰️", branch: "Auto", accent: "#38bdf8", x: 38, y: 71, cost: 2, reqs: ["bore_2"],  effectText: "Offline earnings rise to 70% & +25% Smelter/Quantum output." },
+      { id: "fleet_2", name: "Fleet AI II",    icon: "💎", branch: "Auto", accent: "#38bdf8", x: 38, y: 82, cost: 2, reqs: ["fleet_1"], effectText: "Offline earnings rise to 90% & another +25% Smelter/Quantum." },
 
       // SURGE (Boosts & Economy) Branch — emerald
-      { id: "surge_1", name: "Surge Tank I",   icon: "⚡", branch: "Surge", accent: "#10b981", x: 82, y: 16, cost: 1, reqs: ["core"],    effectText: "Overdrive lasts +5s longer & cools down 12s faster." },
-      { id: "surge_2", name: "Surge Tank II",  icon: "⚡", branch: "Surge", accent: "#10b981", x: 82, y: 27, cost: 1, reqs: ["surge_1"], effectText: "Overdrive lasts +5s longer & cools down 12s faster." },
-      { id: "radar_1", name: "Radar Dish I",   icon: "☄", branch: "Surge", accent: "#10b981", x: 82, y: 38, cost: 1, reqs: ["surge_2"], effectText: "Supply Comets spawn 25% faster & pay +50% more." },
-      { id: "surge_3", name: "Surge Tank III", icon: "🔋", branch: "Surge", accent: "#10b981", x: 82, y: 49, cost: 1, reqs: ["radar_1"], effectText: "Overdrive lasts +5s longer & cools down 12s faster." },
-      { id: "radar_2", name: "Radar Dish II",  icon: "📡", branch: "Surge", accent: "#10b981", x: 82, y: 60, cost: 1, reqs: ["surge_3"], effectText: "Comets spawn another 25% faster & pay +50% more." },
-      { id: "grant_1", name: "Grant Fund I",   icon: "💼", branch: "Surge", accent: "#10b981", x: 82, y: 71, cost: 2, reqs: ["radar_2"], effectText: "Stage bonus +10% & new-planet starter grant ×2." },
-      { id: "grant_2", name: "Grant Fund II",  icon: "🏦", branch: "Surge", accent: "#10b981", x: 82, y: 82, cost: 2, reqs: ["grant_1"], effectText: "Stage bonus another +10% & starter grant ×3." },
+      { id: "surge_1", name: "Surge Tank I",   icon: "⚡", branch: "Surge", accent: "#10b981", x: 62, y: 16, cost: 1, reqs: ["core"],    effectText: "Overdrive lasts +5s longer & cools down 12s faster." },
+      { id: "surge_2", name: "Surge Tank II",  icon: "⚡", branch: "Surge", accent: "#10b981", x: 62, y: 27, cost: 1, reqs: ["surge_1"], effectText: "Overdrive lasts +5s longer & cools down 12s faster." },
+      { id: "radar_1", name: "Radar Dish I",   icon: "☄", branch: "Surge", accent: "#10b981", x: 62, y: 38, cost: 1, reqs: ["surge_2"], effectText: "Supply Comets spawn 25% faster & pay +50% more." },
+      { id: "surge_3", name: "Surge Tank III", icon: "🔋", branch: "Surge", accent: "#10b981", x: 62, y: 49, cost: 1, reqs: ["radar_1"], effectText: "Overdrive lasts +5s longer & cools down 12s faster." },
+      { id: "radar_2", name: "Radar Dish II",  icon: "📡", branch: "Surge", accent: "#10b981", x: 62, y: 60, cost: 1, reqs: ["surge_3"], effectText: "Comets spawn another 25% faster & pay +50% more." },
+      { id: "grant_1", name: "Grant Fund I",   icon: "💼", branch: "Surge", accent: "#10b981", x: 62, y: 71, cost: 2, reqs: ["radar_2"], effectText: "Stage bonus +10% & new-planet starter grant ×2." },
+      { id: "grant_2", name: "Grant Fund II",  icon: "🏦", branch: "Surge", accent: "#10b981", x: 62, y: 82, cost: 2, reqs: ["grant_1"], effectText: "Stage bonus another +10% & starter grant ×3." },
+
+      // LASER (Auto-Laser Speed) Branch — rose (5 nodes × -1s each!)
+      { id: "laser_cd_1", name: "Pulse Coil I",   icon: "⏱️", branch: "Laser", accent: "#f43f5e", x: 87, y: 16, cost: 1, reqs: ["core"],       effectText: "Auto-laser fires 1s faster (base 10s → 9s)." },
+      { id: "laser_cd_2", name: "Pulse Coil II",  icon: "⏱️", branch: "Laser", accent: "#f43f5e", x: 87, y: 31, cost: 1, reqs: ["laser_cd_1"], effectText: "Auto-laser fires 1s faster (-2s total)." },
+      { id: "laser_cd_3", name: "Pulse Coil III", icon: "🔦", branch: "Laser", accent: "#f43f5e", x: 87, y: 46, cost: 1, reqs: ["laser_cd_2"], effectText: "Auto-laser fires 1s faster (-3s total)." },
+      { id: "laser_cd_4", name: "Pulse Coil IV",  icon: "🔦", branch: "Laser", accent: "#f43f5e", x: 87, y: 61, cost: 2, reqs: ["laser_cd_3"], effectText: "Auto-laser fires 1s faster (-4s total)." },
+      { id: "laser_cd_5", name: "Pulse Coil V",   icon: "🚨", branch: "Laser", accent: "#f43f5e", x: 87, y: 76, cost: 2, reqs: ["laser_cd_4"], effectText: "Auto-laser fires 1s faster (-5s total → 5s base!)." },
 
       // CAPSTONE (Unlocks after completing the end of ANY branch!)
       {
         id: "star_sovereign", name: "Star Sovereign", icon: "👑", branch: "Capstone", accent: "#eab308",
-        x: 50, y: 94, cost: 3, reqsAny: ["crit_2", "fleet_2", "grant_2"],
+        x: 50, y: 94, cost: 3, reqsAny: ["crit_2", "fleet_2", "grant_2", "laser_cd_5"],
         effectText: "Doubles (+100%) ALL income across every planet! Requires finishing any branch."
       }
     ];
 
     const SKILL_EDGES = [
-      ["core", "tap_1"], ["core", "auto_1"], ["core", "surge_1"],
+      ["core", "tap_1"], ["core", "auto_1"], ["core", "surge_1"], ["core", "laser_cd_1"],
       ["tap_1", "tap_2"], ["tap_2", "heat_1"], ["heat_1", "tap_3"], ["tap_3", "heat_2"], ["heat_2", "crit_1"], ["crit_1", "crit_2"],
       ["auto_1", "auto_2"], ["auto_2", "bore_1"], ["bore_1", "auto_3"], ["auto_3", "bore_2"], ["bore_2", "fleet_1"], ["fleet_1", "fleet_2"],
       ["surge_1", "surge_2"], ["surge_2", "radar_1"], ["radar_1", "surge_3"], ["surge_3", "radar_2"], ["radar_2", "grant_1"], ["grant_1", "grant_2"],
-      ["crit_2", "star_sovereign"], ["fleet_2", "star_sovereign"], ["grant_2", "star_sovereign"]
+      ["laser_cd_1", "laser_cd_2"], ["laser_cd_2", "laser_cd_3"], ["laser_cd_3", "laser_cd_4"], ["laser_cd_4", "laser_cd_5"],
+      ["crit_2", "star_sovereign"], ["fleet_2", "star_sovereign"], ["grant_2", "star_sovereign"], ["laser_cd_5", "star_sovereign"]
     ];
 
     function defaultRigs() {
@@ -531,6 +546,12 @@
 
     function getStarterGrant(planet) {
       return planet.starterGrant * (1 + countSkills(["grant_1", "grant_2"]));
+    }
+
+    function getAutoLaserInterval() {
+      const reducedBase = Math.max(1, 10 - countSkills(["laser_cd_1", "laser_cd_2", "laser_cd_3", "laser_cd_4", "laser_cd_5"]));
+      const techMult = state.upgrades["laser_cycle"] ? 0.75 : 1;
+      return Math.max(0.75, reducedBase * techMult);
     }
 
     function getMaxCombo() {
@@ -824,6 +845,7 @@
           overdriveTimer = 0;
           overdriveCooldown = 0;
           ringPulseTimer = 12;
+          autoLaserTimer = getAutoLaserInterval();
 
           showModal(
             "🪐",
@@ -865,6 +887,7 @@
       }
       state.skillPoints -= node.cost;
       state.skills[nodeId] = 1;
+      autoLaserTimer = Math.min(autoLaserTimer, getAutoLaserInterval());
       sfxVictory();
       showToast(`Unlocked ${node.icon} ${node.name}!`);
       saveState();
@@ -875,6 +898,7 @@
     function respecSkills() {
       state.skills = { core: 1 };
       state.skillPoints = state.totalSkillPoints;
+      autoLaserTimer = Math.min(autoLaserTimer, getAutoLaserInterval());
       sfxBuy();
       showToast(`Respecced! All ${state.skillPoints} SP refunded.`);
       saveState();
@@ -897,6 +921,7 @@
       comboEnergy = 0;
       overdriveTimer = 0;
       overdriveCooldown = 0;
+      autoLaserTimer = getAutoLaserInterval();
       warpFlash = 1;
       sfxVictory();
       showModal(
@@ -943,6 +968,7 @@
       if (state.credits < cost) return;
       state.credits -= cost;
       state.upgrades[u.id] = true;
+      if (u.id === "laser_cycle") autoLaserTimer = Math.min(autoLaserTimer, getAutoLaserInterval());
       sfxMilestone();
       showToast(`Unlocked: ${u.name}!`);
       spawnShockwave(canvasW * 0.44, canvasH * 0.56, "#38bdf8", 2);
@@ -1024,6 +1050,7 @@
     let rockSquash = 0;
     let rockAngle = 0;
     let laserTimer = 0;
+    let autoLaserTimer = getAutoLaserInterval();
     let particles = [];
     let floatTexts = [];
     let shockwaves = [];
@@ -1068,6 +1095,28 @@
       const fromLeft = Math.random() > 0.5;
       comet = { x: fromLeft ? -24 : canvasW + 24, y: 36 + Math.random() * 68, vx: fromLeft ? 74 : -74, vy: (Math.random() - 0.45) * 13 };
       document.getElementById("comet-chip").classList.remove("hidden");
+    }
+
+    function fireAutoLaser() {
+      const planet = getActivePlanet();
+      const isCrit = Math.random() < getCritChance();
+      const gained = getTapValue(true) * (isCrit ? 5 : 1);
+      addCredits(gained);
+      if (isCrit) state.stats.crits += 1;
+
+      const cx = canvasW * 0.44;
+      const cy = canvasH * 0.56;
+      const baseR = Math.min(canvasW, canvasH) * 0.255;
+      const hitX = cx + baseR * 0.25;
+      const hitY = cy - baseR * 0.2;
+
+      rockSquash = Math.min(0.16, rockSquash + (isCrit ? 0.13 : 0.085));
+      laserTimer = isCrit ? 0.22 : 0.16;
+      sfxTap(getComboMultiplier(), isCrit);
+
+      spawnParticles(hitX, hitY, isCrit ? "#fb923c" : "#fde047", isCrit ? 14 : 9);
+      spawnFloatText(hitX, hitY - 8, isCrit ? `AUTO CRIT +${formatNum(gained)}!` : `AUTO +${formatNum(gained)}`, isCrit ? "#fb923c" : "#fde047", isCrit);
+      spawnShockwave(cx, cy, isCrit ? "#fb923c" : "#fde047", isCrit ? 2 : 1);
     }
 
     function handleCanvasTap(clientX, clientY) {
@@ -1380,6 +1429,9 @@
       gBtn.classList.toggle("hidden", !goal.ready);
       gBtn.textContent = goal.isFinalStage ? "Complete!" : "Claim!";
 
+      const laserChip = document.getElementById("laser-chip");
+      if (laserChip) laserChip.textContent = `🔦 ${Math.max(0, autoLaserTimer).toFixed(1)}s`;
+
       const twistChip = document.getElementById("twist-chip");
       if (planet.hasVent) {
         if (surgeOn) {
@@ -1552,15 +1604,16 @@
                         }">${!selUnlocked ? "Locked" : `Unlock · ${sel.cost} SP`}</button>`
               }
             </div>
-            <p class="text-xs text-[var(--muted-foreground)] leading-snug">${sel.effectText}</p>
+            <p class="text-xs text-[var(--muted-foreground)] leading-snug">${sel.effectText}${sel.branch === "Laser" ? ` <strong class="tabular text-[var(--foreground)]">(Now: ${getAutoLaserInterval().toFixed(2).replace(/\.00$/, "")}s)</strong>` : ""}</p>
           </div>
         </div>
 
         <!-- Branch headers -->
-        <div class="grid grid-cols-3 text-center text-xs font-bold pt-1">
-          <span style="color:#f59e0b">Active (Tap)</span>
-          <span style="color:#38bdf8">Auto (Idle)</span>
-          <span style="color:#10b981">Surge (Boost)</span>
+        <div class="grid grid-cols-4 text-center text-xs font-bold pt-1">
+          <span style="color:#f59e0b">Active</span>
+          <span style="color:#38bdf8">Auto</span>
+          <span style="color:#10b981">Surge</span>
+          <span style="color:#f43f5e">Laser</span>
         </div>
 
         <!-- Tall single-purchase SVG-connected Skill Tree -->
@@ -1751,6 +1804,7 @@
           state = defaultState();
           selectedSkillId = "tap_1";
           comboEnergy = 0; overdriveTimer = 0; overdriveCooldown = 0;
+          autoLaserTimer = getAutoLaserInterval();
           document.getElementById("tap-hint").classList.remove("hidden");
           renderPlanetBar(true); updateHud(); renderTabContent();
           showToast("Prototype reset");
@@ -1812,6 +1866,13 @@
 
       const cps = getTotalCps();
       if (cps > 0) addCredits(cps * dt);
+
+      // Base orbital laser fires automatically every 10s (reduced by Tech -25% & Skills -1s each)
+      autoLaserTimer -= dt;
+      if (autoLaserTimer <= 0) {
+        autoLaserTimer = getAutoLaserInterval();
+        fireAutoLaser();
+      }
 
       const planet = getActivePlanet();
       if (planet.hasRings) {

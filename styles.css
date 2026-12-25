@@ -189,6 +189,7 @@ h1, h2, h3, p {
 .inline-flex { display: inline-flex; }
 .grid { display: grid; }
 .grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.grid-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .flex-col { flex-direction: column; }
 .flex-1 { flex: 1 1 0%; }
 .shrink-0 { flex-shrink: 0; }
