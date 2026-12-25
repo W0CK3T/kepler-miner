@@ -16,7 +16,7 @@
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
   <link rel="apple-touch-icon" href="./icon.svg" />
   <link rel="manifest" href="./manifest.json" />
-  <link rel="stylesheet" href="./styles.css?v=1.0.8" />
+  <link rel="stylesheet" href="./styles.css?v=1.0.9" />
 </head>
 <body class="bg-[var(--background)] text-[var(--foreground)] antialiased">
   <div id="app" class="h-full max-w-md mx-auto flex flex-col border-x border-[var(--border)] bg-[var(--background)] relative">
@@ -28,7 +28,8 @@
           <div class="flex items-center gap-1.5">
             <span id="sector-badge" class="inline-block w-2.5 h-2.5 rounded-full shrink-0" style="background:#f59e0b"></span>
             <span id="planet-header-label" class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)] truncate">Kepler-9 · Stage 1/3</span>
-            <span id="sp-pill" class="text-xs font-extrabold tabular px-1.5 py-0 rounded-full bg-[var(--secondary)] text-[var(--foreground)] border border-[var(--border)]">🌳 <span id="sp-count">0</span> SP</span>
+            <span id="sp-pill" class="text-xs font-extrabold tabular px-1.5 py-0 rounded-full bg-[var(--secondary)] text-[var(--foreground)] border border-[var(--border)] shrink-0">🌳 <span id="sp-count">0</span> SP</span>
+            <span id="angel-pill" class="hidden text-xs font-extrabold tabular px-1.5 py-0 rounded-full bg-[var(--secondary)] angel-accent border border-[var(--border)] shrink-0">✨ <span id="angel-count">0</span></span>
           </div>
           <div class="flex items-baseline gap-1.5 mt-0.5">
             <h1 id="credits-display" class="text-2xl font-extrabold tracking-tight tabular leading-none">0</h1>
@@ -148,7 +149,7 @@
     </main>
 
     <!-- Bottom Mobile Navigation -->
-    <nav class="shrink-0 grid grid-cols-3 border-t border-[var(--border)] bg-[var(--card)]">
+    <nav class="shrink-0 grid grid-cols-4 border-t border-[var(--border)] bg-[var(--card)]">
       <button type="button" data-tab="mine" class="nav-btn tap-btn py-2.5 flex flex-col items-center justify-center gap-0.5 text-xs font-semibold border-t-2 border-transparent">
         <span class="text-base leading-none">⛏</span>
         <span>Mine</span>
@@ -156,12 +157,17 @@
       <button type="button" data-tab="tech" class="nav-btn tap-btn py-2.5 flex flex-col items-center justify-center gap-0.5 text-xs font-semibold border-t-2 border-transparent relative">
         <span class="text-base leading-none">⚡</span>
         <span>Tech</span>
-        <span id="tech-dot" class="hidden absolute top-1.5 right-6 w-2 h-2 rounded-full bg-[var(--warning)]"></span>
+        <span id="tech-dot" class="hidden nav-dot bg-[var(--warning)]"></span>
       </button>
       <button type="button" data-tab="skills" class="nav-btn tap-btn py-2.5 flex flex-col items-center justify-center gap-0.5 text-xs font-semibold border-t-2 border-transparent relative">
         <span class="text-base leading-none">🌳</span>
         <span>Skills</span>
-        <span id="skills-dot" class="hidden absolute top-1.5 right-6 w-2 h-2 rounded-full bg-[var(--success)]"></span>
+        <span id="skills-dot" class="hidden nav-dot bg-[var(--success)]"></span>
+      </button>
+      <button type="button" data-tab="angels" class="nav-btn tap-btn py-2.5 flex flex-col items-center justify-center gap-0.5 text-xs font-semibold border-t-2 border-transparent relative">
+        <span class="text-base leading-none">✨</span>
+        <span>Angels</span>
+        <span id="angels-dot" class="hidden nav-dot" style="background:#a855f7"></span>
       </button>
     </nav>
 
@@ -245,7 +251,7 @@
        - Free Respec so players can test different builds anytime!
     ===================================================================== */
 
-    const APP_VERSION = "1.0.8";
+    const APP_VERSION = "1.0.9";
     const SAVE_VERSION = 7;
     const PANEL_MIN_KEY = "kepler_ui_panel_min";
     // Public Google Apps Script Web App "/exec" URL (see FEEDBACK_SETUP.md).
@@ -349,6 +355,28 @@
     ];
 
     /* ---------------------------------------------------------------------
+       ASTRAL ANGELS (AdVenture Capitalist-style Prestige System)
+       - First Angel earned at 150K lifetime CR: floor(sqrt(lifetimeEarned / 150K))
+       - Each unspent Angel adds passive income bonus (starts at +2% per Angel)
+       - Spend Angels on permanent Angel Upgrades (clear net-bonus preview!)
+    --------------------------------------------------------------------- */
+    const ANGEL_SCALE = 150000;
+    const ANGEL_UPGRADES = [
+      { id: "ang_eff_1",       name: "Celestial Harmony I",  icon: "✨", desc: "Each Angel gives +5% bonus (up from +2%)",       cost: 5,    type: "eff",      add: 0.03 },
+      { id: "ang_x2_all",      name: "Starlight Blessing",   icon: "🌟", desc: "×2 ALL income across every world",              cost: 12,   type: "mult",     mult: 2 },
+      { id: "ang_start_drones",name: "Vanguard Fleet",       icon: "🛸", desc: "Start every planet & reset with 10 Scout Drones",cost: 20,   type: "special" },
+      { id: "ang_laser_fast",  name: "Hyper-Pulse Core",     icon: "🔦", desc: "Auto-laser fires 25% faster",                   cost: 35,   type: "special" },
+      { id: "ang_eff_2",       name: "Celestial Harmony II", icon: "💫", desc: "Each Angel gives +10% bonus (+5% more)",        cost: 60,   type: "eff",      add: 0.05 },
+      { id: "ang_x3_all",      name: "Astral Resonance",     icon: "🔮", desc: "×3 ALL income across every world",              cost: 100,  type: "mult",     mult: 3 },
+      { id: "ang_smelter_x3",  name: "Solar Forge",          icon: "🛰️", desc: "Orbital Smelters & Quantum Rigs ×3 output",     cost: 180,  type: "special" },
+      { id: "ang_crit_boost",  name: "Nova Targeting",       icon: "💥", desc: "+15% Crit chance & crits deal ×8 (up from ×5)", cost: 320,  type: "special" },
+      { id: "ang_eff_3",       name: "Celestial Harmony III",icon: "🌌", desc: "Each Angel gives +20% bonus (+10% more)",       cost: 550,  type: "eff",      add: 0.10 },
+      { id: "ang_discount",    name: "Warp Logistics",       icon: "⚙️", desc: "All mining rigs cost 25% less",                 cost: 950,  type: "special" },
+      { id: "ang_x5_all",      name: "Galactic Ascension",   icon: "👑", desc: "×5 ALL income across every world",              cost: 2000, type: "mult",     mult: 5 },
+      { id: "ang_eff_4",       name: "Apex Singularity",     icon: "♾️", desc: "Each Angel gives +50% bonus (+30% more)",       cost: 5000, type: "eff",      add: 0.30 }
+    ];
+
+    /* ---------------------------------------------------------------------
        SKILL TREE DEFINITION — Every node is a single one-time unlock!
        Coordinates are % inside the visual SVG-connected tree canvas.
     --------------------------------------------------------------------- */
@@ -413,6 +441,12 @@
       return { pick: 0, drone: 0, drill: 0, shuttle: 0, smelter: 0, quantum: 0 };
     }
 
+    function getStartingRigs() {
+      const r = defaultRigs();
+      if (state && state.angelUpgrades && state.angelUpgrades["ang_start_drones"]) r.drone = 10;
+      return r;
+    }
+
     function defaultState() {
       return {
         planetIndex: 0,
@@ -426,6 +460,10 @@
         totalSkillPoints: 0,     // Total SP earned (used for free Respec)
         skills: { core: 1 },     // Node ID -> rank
         cyclesCompleted: 0,
+        astralAngels: 0,         // Currently held (unspent) Astral Angels
+        angelsClaimedTotal: 0,   // Total Astral Angels ever claimed (for sqrt formula)
+        angelUpgrades: {},       // Permanent Angel Upgrade ID -> true
+        ascensions: 0,           // Total Angel Prestige resets completed
         buyMode: "1",
         sound: true,
         stats: {
@@ -464,12 +502,16 @@
         upgrades: { ...(parsed.upgrades || {}) },
         completedPlanets: { ...(parsed.completedPlanets || {}) },
         skills: { core: 1, ...(parsed.skills || {}) },
+        angelUpgrades: { ...(parsed.angelUpgrades || {}) },
         stats: { ...base.stats, ...(parsed.stats || {}) }
       };
       // Future schema migrations go here (always additive, never wipe progress).
       if (typeof merged.credits !== "number" || !isFinite(merged.credits)) merged.credits = 0;
       if (typeof merged.planetIndex !== "number" || merged.planetIndex < 0) merged.planetIndex = 0;
       if (typeof merged.stage !== "number" || merged.stage < 1) merged.stage = 1;
+      if (typeof merged.astralAngels !== "number" || !isFinite(merged.astralAngels) || merged.astralAngels < 0) merged.astralAngels = 0;
+      if (typeof merged.angelsClaimedTotal !== "number" || !isFinite(merged.angelsClaimedTotal) || merged.angelsClaimedTotal < 0) merged.angelsClaimedTotal = 0;
+      if (typeof merged.ascensions !== "number" || !isFinite(merged.ascensions) || merged.ascensions < 0) merged.ascensions = 0;
       return merged;
     }
 
@@ -569,12 +611,70 @@
     }
 
     /* =====================================================================
-       SKILL-DRIVEN ECONOMY & MULTIPLIERS
+       ASTRAL ANGELS & SKILL-DRIVEN ECONOMY & MULTIPLIERS
     ===================================================================== */
+    function hasAngelUpgrade(id) {
+      return Boolean(state.angelUpgrades && state.angelUpgrades[id]);
+    }
+
+    function getLifetimeAngelsEarned(lifetimeEarned = state.stats.lifetimeEarned) {
+      if (!lifetimeEarned || lifetimeEarned < ANGEL_SCALE) return 0;
+      return Math.floor(Math.sqrt(lifetimeEarned / ANGEL_SCALE));
+    }
+
+    function getPendingAngels() {
+      return Math.max(0, getLifetimeAngelsEarned() - (state.angelsClaimedTotal || 0));
+    }
+
+    function getNextAngelProgress() {
+      const earned = getLifetimeAngelsEarned();
+      const prevAt = earned <= 0 ? 0 : earned * earned * ANGEL_SCALE;
+      const nextAt = (earned + 1) * (earned + 1) * ANGEL_SCALE;
+      const curr = Math.max(0, state.stats.lifetimeEarned || 0);
+      const pct = Math.max(0, Math.min(100, ((curr - prevAt) / Math.max(1, nextAt - prevAt)) * 100));
+      return { earned, nextAt, remaining: Math.max(0, nextAt - curr), pct };
+    }
+
+    function getAngelEffectiveness(upgradesMap = state.angelUpgrades) {
+      let pct = 0.02;
+      if (upgradesMap) {
+        ANGEL_UPGRADES.forEach((u) => {
+          if (u.type === "eff" && upgradesMap[u.id]) pct += u.add;
+        });
+      }
+      return pct;
+    }
+
+    function getAngelPassiveMult(heldAngels = state.astralAngels || 0, upgradesMap = state.angelUpgrades) {
+      return 1 + Math.max(0, heldAngels) * getAngelEffectiveness(upgradesMap);
+    }
+
+    function getAngelUpgradeIncomeMult(upgradesMap = state.angelUpgrades) {
+      let m = 1;
+      if (upgradesMap) {
+        ANGEL_UPGRADES.forEach((u) => {
+          if (u.type === "mult" && upgradesMap[u.id]) m *= u.mult;
+        });
+      }
+      return m;
+    }
+
+    function getAngelTotalMult(heldAngels = state.astralAngels || 0, upgradesMap = state.angelUpgrades) {
+      return getAngelPassiveMult(heldAngels, upgradesMap) * getAngelUpgradeIncomeMult(upgradesMap);
+    }
+
+    function previewAngelUpgradeMult(upgrade) {
+      const currMult = getAngelTotalMult();
+      const nextHeld = Math.max(0, (state.astralAngels || 0) - upgrade.cost);
+      const nextMap = { ...(state.angelUpgrades || {}), [upgrade.id]: true };
+      const nextMult = getAngelTotalMult(nextHeld, nextMap);
+      return { currMult, nextMult, drops: nextMult < currMult - 0.0001 };
+    }
+
     function getGlobalIncomeMult() {
       const coreBonus = 1.10;
       const sovereign = hasSkill("star_sovereign") ? 2.0 : 1.0;
-      return coreBonus * sovereign;
+      return coreBonus * sovereign * getAngelTotalMult();
     }
 
     function getTapSkillMult() {
@@ -582,19 +682,26 @@
     }
 
     function getCritChance() {
-      return countSkills(["crit_1", "crit_2"]) * 0.12;
+      return Math.min(0.85, countSkills(["crit_1", "crit_2"]) * 0.12 + (hasAngelUpgrade("ang_crit_boost") ? 0.15 : 0));
+    }
+
+    function getCritMultiplier() {
+      return hasAngelUpgrade("ang_crit_boost") ? 8 : 5;
     }
 
     function getAutoSkillMult(rigId) {
       let m = 1 + countSkills(["auto_1", "auto_2", "auto_3"]) * 0.25;
       if (rigId === "smelter" || rigId === "quantum") {
         m *= 1 + countSkills(["fleet_1", "fleet_2"]) * 0.25;
+        if (hasAngelUpgrade("ang_smelter_x3")) m *= 3;
       }
       return m;
     }
 
     function getRigCostDiscount() {
-      return Math.max(0.75, 1 - countSkills(["bore_1", "bore_2"]) * 0.10);
+      const skillDisc = Math.max(0.75, 1 - countSkills(["bore_1", "bore_2"]) * 0.10);
+      const angelDisc = hasAngelUpgrade("ang_discount") ? 0.75 : 1.0;
+      return skillDisc * angelDisc;
     }
 
     function getOfflineEfficiency() {
@@ -634,7 +741,8 @@
     function getAutoLaserInterval() {
       const reducedBase = Math.max(1, 10 - countSkills(["laser_cd_1", "laser_cd_2", "laser_cd_3", "laser_cd_4", "laser_cd_5"]));
       const techMult = state.upgrades["laser_cycle"] ? 0.75 : 1;
-      return Math.max(0.75, reducedBase * techMult);
+      const angelMult = hasAngelUpgrade("ang_laser_fast") ? 0.75 : 1;
+      return Math.max(0.5, reducedBase * techMult * angelMult);
     }
 
     function getMaxCombo() {
@@ -945,7 +1053,7 @@
           state.stage = 1;
           state.credits = grant;
           state.planetEarned = 0;
-          state.rigs = defaultRigs();
+          state.rigs = getStartingRigs();
           state.upgrades = {};
           comboEnergy = 0;
           overdriveTimer = 0;
@@ -1047,7 +1155,7 @@
       state.stage = 1;
       state.credits = 0;
       state.planetEarned = 0;
-      state.rigs = defaultRigs();
+      state.rigs = getStartingRigs();
       state.upgrades = {};
       comboEnergy = 0;
       overdriveTimer = 0;
@@ -1063,6 +1171,80 @@
       );
       saveState();
       renderPlanetBar(true);
+      updateHud();
+      renderTabContent();
+    }
+
+    function ascendWithAngels() {
+      const pending = getPendingAngels();
+      if (pending <= 0) {
+        showToast("Earn more lifetime CR to claim your next Angel!");
+        return;
+      }
+      const prevMult = getAngelTotalMult();
+      state.astralAngels = (state.astralAngels || 0) + pending;
+      state.angelsClaimedTotal = (state.angelsClaimedTotal || 0) + pending;
+      state.ascensions = (state.ascensions || 0) + 1;
+
+      // Soft prestige reset: planets, stage, credits, rigs, tech reset
+      // Keeps: Astral Angels, Angel Upgrades, Skill Tree, SP & Lifetime Stats!
+      state.planetIndex = 0;
+      state.stage = 1;
+      state.credits = 0;
+      state.planetEarned = 0;
+      state.rigs = getStartingRigs();
+      state.upgrades = {};
+      state.completedPlanets = {};
+      comboEnergy = 0;
+      overdriveTimer = 0;
+      overdriveCooldown = 0;
+      ringPulseTimer = 12;
+      autoLaserTimer = getAutoLaserInterval();
+      drillAnim = null;
+      const bannerEl = document.getElementById("drill-banner");
+      if (bannerEl) bannerEl.classList.add("hidden");
+
+      const newMult = getAngelTotalMult();
+      const l = getPlanetLayout();
+      warpFlash = 1;
+      sfxVictory();
+      spawnShockwave(l.cx, l.cy, "#c084fc", 3);
+      spawnShockwave(l.cx, l.cy, "#fde047", 2);
+
+      showModal(
+        "✨",
+        `Ascension #${state.ascensions}!`,
+        `You reset to Kepler-9 keeping your Skill Tree, Astral Angels, and Angel Upgrades. Your income multiplier jumped from ${prevMult.toFixed(2)}× to ${newMult.toFixed(2)}×!`,
+        `+${formatNum(pending)} Angels (${formatNum(state.astralAngels)} held)`,
+        hasAngelUpgrade("ang_start_drones") ? "Vanguard Fleet deployed 10 free Scout Drones!" : ""
+      );
+
+      saveState();
+      renderPlanetBar(true);
+      updateHud();
+      renderTabContent();
+    }
+
+    function buyAngelUpgrade(upgradeId) {
+      const u = ANGEL_UPGRADES.find((x) => x.id === upgradeId);
+      if (!u || hasAngelUpgrade(u.id)) return;
+      if ((state.astralAngels || 0) < u.cost) {
+        showToast(`Need ${formatNum(u.cost)} Astral Angels!`);
+        return;
+      }
+      state.astralAngels -= u.cost;
+      state.angelUpgrades[u.id] = true;
+      if (u.id === "ang_start_drones" && (state.rigs.drone || 0) < 10) {
+        state.rigs.drone = 10;
+      }
+      if (u.id === "ang_laser_fast") {
+        autoLaserTimer = Math.min(autoLaserTimer, getAutoLaserInterval());
+      }
+      const l = getPlanetLayout();
+      sfxVictory();
+      spawnShockwave(l.cx, l.cy, "#c084fc", 2);
+      showToast(`Unlocked ${u.icon} ${u.name}!`);
+      saveState();
       updateHud();
       renderTabContent();
     }
@@ -1627,7 +1809,7 @@
 
     function fireAutoLaser() {
       const isCrit = Math.random() < getCritChance();
-      const gained = getTapValue(true) * (isCrit ? 5 : 1);
+      const gained = getTapValue(true) * (isCrit ? getCritMultiplier() : 1);
       addCredits(gained);
       if (isCrit) state.stats.crits += 1;
 
@@ -1667,7 +1849,7 @@
       }
 
       const isCrit = Math.random() < getCritChance();
-      const gained = getTapValue(true) * (isCrit ? 5 : 1);
+      const gained = getTapValue(true) * (isCrit ? getCritMultiplier() : 1);
       const combo = getComboMultiplier();
       addCredits(gained);
       state.stats.taps += 1;
@@ -2491,18 +2673,34 @@
       const canRig = RIGS.some((r) => getBulkBuyInfo(r).canAfford);
       const canTech = UPGRADES.some((u) => !state.upgrades[u.id] && state.credits >= getUpgradeCost(u));
       const canSkill = SKILL_NODES.some((n) => !n.free && isSkillUnlocked(n) && !hasSkill(n.id) && state.skillPoints >= n.cost);
+      const pendingAngels = getPendingAngels();
+      const canAngelUpg = ANGEL_UPGRADES.some((u) => !hasAngelUpgrade(u.id) && (state.astralAngels || 0) >= u.cost);
+      const hasAngelAlert = pendingAngels > 0 || canAngelUpg;
+
       document.getElementById("tech-dot").classList.toggle("hidden", !canTech);
       document.getElementById("skills-dot").classList.toggle("hidden", !canSkill);
+      const angelsDot = document.getElementById("angels-dot");
+      if (angelsDot) angelsDot.classList.toggle("hidden", !hasAngelAlert);
+
+      const angelPill = document.getElementById("angel-pill");
+      const angelCount = document.getElementById("angel-count");
+      if (angelPill && angelCount) {
+        const showPill = (state.astralAngels || 0) > 0 || pendingAngels > 0;
+        angelPill.classList.toggle("hidden", !showPill);
+        angelCount.textContent = formatNum(state.astralAngels || 0);
+      }
 
       const pTitle = document.getElementById("panel-toggle-title");
       const pDot = document.getElementById("panel-ready-dot");
       if (pTitle) {
-        pTitle.textContent = activeTab === "mine" ? "Mine Upgrades" : (activeTab === "tech" ? "Tech Lab" : "Skill Tree");
+        pTitle.textContent = activeTab === "mine"
+          ? "Mine Upgrades"
+          : (activeTab === "tech" ? "Tech Lab" : (activeTab === "skills" ? "Skill Tree" : "Astral Angels"));
       }
       if (pDot) {
-        const showDot = isPanelMinimized() && (canRig || canTech || canSkill);
+        const showDot = isPanelMinimized() && (canRig || canTech || canSkill || hasAngelAlert);
         pDot.classList.toggle("hidden", !showDot);
-        pDot.style.background = canSkill ? "var(--success)" : "var(--primary)";
+        pDot.style.background = hasAngelAlert ? "#a855f7" : (canSkill ? "var(--success)" : "var(--primary)");
       }
 
       document.querySelectorAll(".buy-mode").forEach((btn) => {
@@ -2554,6 +2752,32 @@
           btn.classList.toggle("text-[var(--muted-foreground)]", !canBuy);
           btn.classList.toggle("opacity-60", !canBuy);
         });
+      } else if (activeTab === "angels") {
+        const pendingEl = document.getElementById("angels-pending-val");
+        if (pendingEl) pendingEl.textContent = `+${formatNum(pendingAngels)}`;
+        const nextInfo = getNextAngelProgress();
+        const barEl = document.getElementById("angels-progress-bar");
+        if (barEl) barEl.style.width = `${nextInfo.pct.toFixed(1)}%`;
+        const nextTxt = document.getElementById("angels-next-text");
+        if (nextTxt) nextTxt.textContent = `Next Angel in ${formatNum(nextInfo.remaining)} CR`;
+        const ascBtn = document.getElementById("ascend-btn");
+        if (ascBtn && ascBtn.dataset.armed !== "1") {
+          ascBtn.disabled = pendingAngels <= 0;
+          ascBtn.textContent = pendingAngels > 0
+            ? `✨ Claim +${formatNum(pendingAngels)} Angel${pendingAngels === 1 ? "" : "s"} & Reset`
+            : `Earn ${formatNum(nextInfo.remaining)} CR for +1 Angel`;
+          ascBtn.className = pendingAngels > 0
+            ? "tap-btn w-full py-2.5 rounded-xl text-xs font-extrabold angel-btn-primary"
+            : "tap-btn w-full py-2.5 rounded-xl text-xs font-bold border border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)] opacity-60";
+        }
+        const previewEl = document.getElementById("angels-preview-mult");
+        if (previewEl) {
+          const currM = getAngelTotalMult();
+          const afterM = getAngelTotalMult((state.astralAngels || 0) + pendingAngels);
+          previewEl.textContent = pendingAngels > 0
+            ? `${currM.toFixed(2)}× → ${afterM.toFixed(2)}× after reset`
+            : `${currM.toFixed(2)}× current Angel bonus`;
+        }
       }
     }
 
@@ -2732,7 +2956,7 @@
         container.querySelectorAll(".upgrade-buy-btn").forEach((b) => {
           b.addEventListener("click", () => buyUpgrade(b.dataset.upgrade));
         });
-      } else {
+      } else if (activeTab === "skills") {
         const canCycle = Boolean(state.completedPlanets["aurelia"]);
         container.innerHTML = `
           ${renderSkillTreeHtml()}
@@ -2774,6 +2998,8 @@
             <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">Critical Taps</span><span class="font-bold tabular">${state.stats.crits}</span></div>
             <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">Comets Caught</span><span class="font-bold tabular">${state.stats.cometsCaught}</span></div>
             <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">Lifetime Earned</span><span class="font-bold tabular">${formatNum(state.stats.lifetimeEarned)} CR</span></div>
+            <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">Ascensions</span><span class="font-bold tabular angel-accent">${state.ascensions || 0}</span></div>
+            <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">Angels Claimed</span><span class="font-bold tabular angel-accent">✨ ${formatNum(state.angelsClaimedTotal || 0)}</span></div>
           </div>
 
           <div class="pt-1 pb-2 text-center">
@@ -2835,6 +3061,148 @@
           document.getElementById("tap-hint").classList.remove("hidden");
           renderPlanetBar(true); updateHud(); renderTabContent();
           showToast("Prototype reset");
+        });
+      } else if (activeTab === "angels") {
+        const held = state.astralAngels || 0;
+        const pending = getPendingAngels();
+        const effPct = Math.round(getAngelEffectiveness() * 100);
+        const currMult = getAngelTotalMult();
+        const afterMult = getAngelTotalMult(held + pending);
+        const nextInfo = getNextAngelProgress();
+
+        const upgradeCards = ANGEL_UPGRADES.map((u) => {
+          const owned = hasAngelUpgrade(u.id);
+          const canAfford = !owned && held >= u.cost;
+          const prev = previewAngelUpgradeMult(u);
+          const showPreview = !owned && (u.type === "mult" || u.type === "eff") && held > 0;
+          const previewText = showPreview
+            ? (prev.drops
+                ? `<span style="color:var(--warning); font-weight:700;">⚠ ${prev.currMult.toFixed(2)}× → ${prev.nextMult.toFixed(2)}× (temporary dip)</span>`
+                : `<span style="color:var(--success); font-weight:700;">${prev.currMult.toFixed(2)}× → ${prev.nextMult.toFixed(2)}× net</span>`)
+            : "";
+
+          return `
+            <div class="rounded-xl border border-[var(--border)] bg-[var(--card)] p-2.5 flex items-center gap-2.5">
+              <div class="w-9 h-9 rounded-lg bg-[var(--background)] border border-[var(--card-border)] flex items-center justify-center text-lg shrink-0">${u.icon}</div>
+              <div class="flex-1 min-w-0">
+                <div class="font-bold text-sm truncate">${u.name}</div>
+                <div class="text-xs text-[var(--muted-foreground)] leading-snug">${u.desc}</div>
+                ${previewText ? `<div class="text-xs tabular mt-0.5">${previewText}</div>` : ""}
+              </div>
+              ${
+                owned
+                  ? `<span class="text-xs font-bold text-[var(--success)] px-2 shrink-0">Owned</span>`
+                  : `<button type="button" data-angel-upgrade="${u.id}" data-armed="0" ${canAfford ? "" : "disabled"}
+                      class="angel-buy-btn tap-btn shrink-0 px-2.5 py-1.5 rounded-lg text-xs font-extrabold tabular ${
+                        canAfford
+                          ? (prev.drops ? "angel-btn-warn" : "angel-btn-primary")
+                          : "border border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)] opacity-60"
+                      }">✨ ${formatNum(u.cost)}</button>`
+              }
+            </div>
+          `;
+        }).join("");
+
+        container.innerHTML = `
+          <div class="angel-hero rounded-2xl p-3 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <div class="text-xs font-bold uppercase tracking-wider angel-accent">✨ Astral Angels</div>
+                <div class="text-xs text-[var(--muted-foreground)]">Reset for a bigger permanent multiplier</div>
+              </div>
+              <span class="text-xs font-bold tabular text-[var(--muted-foreground)]">Asc. #${state.ascensions || 0}</span>
+            </div>
+
+            <div class="grid grid-cols-3 gap-1.5 text-center">
+              <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-2">
+                <div class="text-xs text-[var(--muted-foreground)]">Held</div>
+                <div class="text-sm font-extrabold tabular angel-accent">✨ ${formatNum(held)}</div>
+              </div>
+              <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-2">
+                <div class="text-xs text-[var(--muted-foreground)]">Per Angel</div>
+                <div class="text-sm font-extrabold tabular">+${effPct}%</div>
+              </div>
+              <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-2">
+                <div class="text-xs text-[var(--muted-foreground)]">Total Bonus</div>
+                <div class="text-sm font-extrabold tabular text-[var(--success)]">${currMult.toFixed(2)}×</div>
+              </div>
+            </div>
+
+            <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-2.5 space-y-1.5">
+              <div class="flex items-center justify-between text-xs">
+                <span class="font-semibold">Claim on Reset: <span id="angels-pending-val" class="font-extrabold tabular angel-accent">+${formatNum(pending)}</span></span>
+                <span id="angels-next-text" class="tabular text-[var(--muted-foreground)]">Next Angel in ${formatNum(nextInfo.remaining)} CR</span>
+              </div>
+              <div class="h-2 rounded-full bg-[var(--background)] border border-[var(--border)] overflow-hidden">
+                <div id="angels-progress-bar" class="h-full rounded-full angel-bar-fill transition-all duration-150" style="width:${nextInfo.pct.toFixed(1)}%"></div>
+              </div>
+              <div id="angels-preview-mult" class="text-xs text-center font-semibold tabular text-[var(--muted-foreground)]">
+                ${pending > 0 ? `${currMult.toFixed(2)}× → ${afterMult.toFixed(2)}× after reset` : `${currMult.toFixed(2)}× current Angel bonus`}
+              </div>
+            </div>
+
+            <div class="text-xs text-[var(--muted-foreground)] leading-snug">
+              <span class="font-semibold text-[var(--foreground)]">Resets:</span> planets, stage, credits, rigs &amp; tech.<br />
+              <span class="font-semibold text-[var(--success)]">Keeps:</span> all Astral Angels, Angel Upgrades, Skill Tree &amp; stats.
+            </div>
+
+            <button id="ascend-btn" type="button" data-armed="0" ${pending > 0 ? "" : "disabled"}
+              class="${pending > 0 ? "tap-btn w-full py-2.5 rounded-xl text-xs font-extrabold angel-btn-primary" : "tap-btn w-full py-2.5 rounded-xl text-xs font-bold border border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)] opacity-60"}">
+              ${pending > 0 ? `✨ Claim +${formatNum(pending)} Angel${pending === 1 ? "" : "s"} & Reset` : `Earn ${formatNum(nextInfo.remaining)} CR for +1 Angel`}
+            </button>
+          </div>
+
+          <div class="pt-1 flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">Angel Upgrades (${ANGEL_UPGRADES.filter((u) => hasAngelUpgrade(u.id)).length}/${ANGEL_UPGRADES.length})</span>
+            <span class="text-xs text-[var(--muted-foreground)]">Permanent</span>
+          </div>
+          <p class="text-xs text-[var(--muted-foreground)]">Spend Angels like AdVenture Capitalist—each spent Angel trades its passive % for a stronger permanent perk.</p>
+          <div class="space-y-2 pb-2">${upgradeCards}</div>
+        `;
+
+        let ascendTimer = null;
+        const ascendBtn = document.getElementById("ascend-btn");
+        if (ascendBtn) {
+          ascendBtn.addEventListener("click", () => {
+            const p = getPendingAngels();
+            if (p <= 0) return;
+            if (ascendBtn.dataset.armed !== "1") {
+              ascendBtn.dataset.armed = "1";
+              ascendBtn.className = "tap-btn w-full py-2.5 rounded-xl text-xs font-extrabold angel-btn-warn";
+              ascendBtn.textContent = `Tap again to Claim +${formatNum(p)} & Reset!`;
+              clearTimeout(ascendTimer);
+              ascendTimer = setTimeout(() => {
+                ascendBtn.dataset.armed = "0";
+                updateHud();
+              }, 3500);
+              return;
+            }
+            clearTimeout(ascendTimer);
+            ascendWithAngels();
+          });
+        }
+
+        container.querySelectorAll(".angel-buy-btn").forEach((btn) => {
+          let armTimer = null;
+          btn.addEventListener("click", () => {
+            const id = btn.dataset.angelUpgrade;
+            const u = ANGEL_UPGRADES.find((x) => x.id === id);
+            if (!u || hasAngelUpgrade(id) || (state.astralAngels || 0) < u.cost) return;
+            const prev = previewAngelUpgradeMult(u);
+            // Warn with 2-tap confirm if spending Angels would temporarily reduce total multiplier
+            if (prev.drops && btn.dataset.armed !== "1") {
+              btn.dataset.armed = "1";
+              btn.textContent = "Confirm?";
+              clearTimeout(armTimer);
+              armTimer = setTimeout(() => {
+                btn.dataset.armed = "0";
+                btn.textContent = `✨ ${formatNum(u.cost)}`;
+              }, 3500);
+              return;
+            }
+            clearTimeout(armTimer);
+            buyAngelUpgrade(id);
+          });
         });
       }
     }
