@@ -172,7 +172,7 @@
        - Free Respec so players can test different builds anytime!
     ===================================================================== */
 
-    const APP_VERSION = "1.0.3";
+    const APP_VERSION = "1.0.4";
     const SAVE_VERSION = 7;
     // Permanent save key — DO NOT rename across updates so player progress stays intact!
     const SAVE_KEY = "kepler_system_v7";
@@ -1190,23 +1190,43 @@
       ctx.restore();
     }
 
-    function drawSmelterSatellite(sat, stX, stY) {
+    function drawSmelterSatellite(sat, cx, cy, baseR) {
       const { x, y, i, front } = sat;
       const pulse = 0.5 + 0.5 * Math.sin(simTime * 3.4 + i * 1.9);
-      const refining = Math.sin(simTime * 1.8 + i * 2.3) > 0.35;
+      const firing = Math.sin(simTime * 1.8 + i * 2.3) > 0.25;
 
-      // Refining ore transfer beam to the orbital station when pulsing
-      if (refining) {
+      // Molten smelting beam shooting straight into the planet surface
+      if (firing) {
+        const dx = x - cx, dy = y - cy;
+        const dist = Math.max(1, Math.hypot(dx, dy));
+        const hitX = cx + (dx / dist) * (baseR * 0.88);
+        const hitY = cy + (dy / dist) * (baseR * 0.88);
+
         ctx.save();
-        ctx.strokeStyle = `rgba(251, 146, 60, ${(0.35 + pulse * 0.4).toFixed(2)})`;
-        ctx.lineWidth = 1.6;
-        ctx.setLineDash([4, 4]);
-        ctx.lineDashOffset = -simTime * 28;
+        ctx.lineCap = "round";
+        // Outer orange plasma glow
+        ctx.strokeStyle = `rgba(249, 115, 22, ${(0.34 + pulse * 0.26).toFixed(2)})`;
+        ctx.lineWidth = 5.5 + pulse * 1.5;
         ctx.beginPath();
         ctx.moveTo(x, y);
-        ctx.lineTo(stX, stY);
+        ctx.lineTo(hitX, hitY);
         ctx.stroke();
-        ctx.setLineDash([]);
+
+        // Bright white-gold inner core beam
+        ctx.strokeStyle = `rgba(254, 249, 195, ${(0.78 + pulse * 0.2).toFixed(2)})`;
+        ctx.lineWidth = 2.0;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(hitX, hitY);
+        ctx.stroke();
+
+        // Surface impact flare
+        const imp = ctx.createRadialGradient(hitX, hitY, 0.5, hitX, hitY, 9 + pulse * 3);
+        imp.addColorStop(0, "#fef9c3");
+        imp.addColorStop(0.45, "rgba(249, 115, 22, 0.8)");
+        imp.addColorStop(1, "rgba(249, 115, 22, 0)");
+        ctx.fillStyle = imp;
+        ctx.beginPath(); ctx.arc(hitX, hitY, 9 + pulse * 3, 0, Math.PI * 2); ctx.fill();
         ctx.restore();
       }
 
@@ -1316,7 +1336,7 @@
         }
         // Draw back-half satellites behind the planet
         for (const sat of smelterSats) {
-          if (!sat.front) drawSmelterSatellite(sat, stX, stY);
+          if (!sat.front) drawSmelterSatellite(sat, cx, cy, baseR);
         }
       }
 
@@ -1414,7 +1434,7 @@
 
       // Draw front-half Orbital Smelter satellites in front of the planet
       for (const sat of smelterSats) {
-        if (sat.front) drawSmelterSatellite(sat, stX, stY);
+        if (sat.front) drawSmelterSatellite(sat, cx, cy, baseR);
       }
 
       if (laserTimer > 0) {
