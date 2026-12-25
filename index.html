@@ -251,7 +251,7 @@
        - Free Respec so players can test different builds anytime!
     ===================================================================== */
 
-    const APP_VERSION = "1.0.10";
+    const APP_VERSION = "1.0.11";
     const SAVE_VERSION = 7;
     const PANEL_MIN_KEY = "kepler_ui_panel_min";
     // Public Google Apps Script Web App "/exec" URL (see FEEDBACK_SETUP.md).
@@ -367,6 +367,7 @@
       { id: "ang_x2_all",      name: "Void Amplification",   icon: "🌀", desc: "×2 ALL income across every world",                cost: 12,   type: "mult",     mult: 2 },
       { id: "ang_start_drones",name: "Vanguard Fleet",       icon: "🛸", desc: "Start every planet & reset with 10 Scout Drones", cost: 20,   type: "special" },
       { id: "ang_laser_fast",  name: "Hyper-Pulse Core",     icon: "🔦", desc: "Auto-laser fires 25% faster",                     cost: 35,   type: "special" },
+      { id: "ang_comet_turret",name: "Point-Defense Laser",  icon: "🎯", desc: "35% chance to automatically shoot down comets",   cost: 45,   type: "special" },
       { id: "ang_eff_2",       name: "Event Horizon II",     icon: "🕳️", desc: "Each Dark Matter gives +10% bonus (+5% more)",    cost: 60,   type: "eff",      add: 0.05 },
       { id: "ang_x3_all",      name: "Gravity Well",         icon: "🔮", desc: "×3 ALL income across every world",                cost: 100,  type: "mult",     mult: 3 },
       { id: "ang_smelter_x3",  name: "Solar Forge",          icon: "🛰️", desc: "Orbital Smelters & Quantum Rigs ×3 output",       cost: 180,  type: "special" },
@@ -729,6 +730,10 @@
 
     function getCometRewardMult() {
       return 1 + countSkills(["radar_1", "radar_2"]) * 0.50;
+    }
+
+    function getAutoCometChance() {
+      return hasAngelUpgrade("ang_comet_turret") ? 0.35 : 0;
     }
 
     function getStageBonusRate() {
@@ -1709,6 +1714,7 @@
     let floatTexts = [];
     let shockwaves = [];
     let comet = null;
+    let cometLaser = null;
     let nextCometIn = 42;
     let simTime = 0;
     let drillAnim = null;
@@ -1804,8 +1810,48 @@
 
     function spawnComet() {
       const fromLeft = Math.random() > 0.5;
-      comet = { x: fromLeft ? -24 : canvasW + 24, y: 36 + Math.random() * Math.min(82, canvasH * 0.26), vx: fromLeft ? 78 : -78, vy: (Math.random() - 0.45) * 13 };
+      const autoTarget = Math.random() < getAutoCometChance();
+      const autoFireX = canvasW * (0.34 + Math.random() * 0.32);
+      comet = {
+        x: fromLeft ? -24 : canvasW + 24,
+        y: 36 + Math.random() * Math.min(82, canvasH * 0.26),
+        vx: fromLeft ? 78 : -78,
+        vy: (Math.random() - 0.45) * 13,
+        fromLeft,
+        autoTarget,
+        autoFireX
+      };
       document.getElementById("comet-chip").classList.remove("hidden");
+    }
+
+    function collectComet(auto = false) {
+      if (!comet) return;
+      const reward = Math.max(30, getTotalCps() * 10 + getTapValue(false) * 10) * getCometRewardMult();
+      const hitX = comet.x;
+      const hitY = comet.y;
+      addCredits(reward);
+      state.stats.cometsCaught += 1;
+      sfxComet();
+
+      if (auto) {
+        const { stX, stY } = getPlanetLayout();
+        cometLaser = { x1: stX - 4, y1: stY, x2: hitX, y2: hitY, timer: 0.42, maxTimer: 0.42 };
+        spawnParticles(hitX, hitY, "#c084fc", 12);
+        spawnParticles(hitX, hitY, "#fde047", 14);
+        spawnShockwave(hitX, hitY, "#c084fc", 2);
+        spawnFloatText(hitX, hitY, `AUTO +${formatNum(reward)}!`, "#c084fc", true);
+        showToast(`🎯 Comet Shot Down! +${formatNum(reward)} CR`);
+      } else {
+        spawnParticles(hitX, hitY, "#fde047", 18);
+        spawnShockwave(hitX, hitY, "#fde047", 2);
+        spawnFloatText(hitX, hitY, `+${formatNum(reward)}!`, "#fde047", true);
+        showToast(`Supply Comet! +${formatNum(reward)} CR`);
+      }
+
+      comet = null;
+      nextCometIn = getCometInterval();
+      document.getElementById("comet-chip").classList.add("hidden");
+      updateHud();
     }
 
     function fireAutoLaser() {
@@ -1834,18 +1880,7 @@
       const planet = getActivePlanet();
 
       if (comet && Math.hypot(x - comet.x, y - comet.y) <= 40) {
-        const reward = Math.max(30, getTotalCps() * 10 + getTapValue(false) * 10) * getCometRewardMult();
-        addCredits(reward);
-        state.stats.cometsCaught += 1;
-        sfxComet();
-        spawnParticles(comet.x, comet.y, "#fde047", 18);
-        spawnShockwave(comet.x, comet.y, "#fde047", 2);
-        spawnFloatText(comet.x, comet.y, `+${formatNum(reward)}!`, "#fde047", true);
-        showToast(`Supply Comet! +${formatNum(reward)} CR`);
-        comet = null;
-        nextCometIn = getCometInterval();
-        document.getElementById("comet-chip").classList.add("hidden");
-        updateHud();
+        collectComet(false);
         return;
       }
 
@@ -2512,18 +2547,42 @@
         ctx.restore();
       }
 
+      // Point-Defense Laser intercept beam (auto-shot comet)
+      if (cometLaser) {
+        cometLaser.timer -= dt;
+        if (cometLaser.timer <= 0) {
+          cometLaser = null;
+        } else {
+          const alpha = Math.max(0, cometLaser.timer / cometLaser.maxTimer);
+          ctx.save();
+          ctx.lineCap = "round";
+          ctx.strokeStyle = `rgba(192, 132, 252, ${(alpha * 0.65).toFixed(2)})`;
+          ctx.lineWidth = (7.5 * alpha + 1.5) * scale;
+          ctx.beginPath(); ctx.moveTo(cometLaser.x1, cometLaser.y1); ctx.lineTo(cometLaser.x2, cometLaser.y2); ctx.stroke();
+          ctx.strokeStyle = `rgba(255, 255, 255, ${(alpha * 0.95).toFixed(2)})`;
+          ctx.lineWidth = (2.4 * alpha + 0.6) * scale;
+          ctx.beginPath(); ctx.moveTo(cometLaser.x1, cometLaser.y1); ctx.lineTo(cometLaser.x2, cometLaser.y2); ctx.stroke();
+          ctx.restore();
+        }
+      }
+
       // Supply Comet
       if (comet) {
         comet.x += comet.vx * dt; comet.y += comet.vy * dt;
-        const tailDir = comet.vx > 0 ? -1 : 1;
-        const tGrad = ctx.createLinearGradient(comet.x, comet.y, comet.x + tailDir * 52, comet.y - comet.vy * 0.4);
-        tGrad.addColorStop(0, "rgba(253, 224, 71, 0.85)"); tGrad.addColorStop(1, "rgba(253, 224, 71, 0)");
-        ctx.strokeStyle = tGrad; ctx.lineWidth = 10; ctx.lineCap = "round";
-        ctx.beginPath(); ctx.moveTo(comet.x, comet.y); ctx.lineTo(comet.x + tailDir * 52, comet.y - comet.vy * 0.4); ctx.stroke();
-        ctx.fillStyle = "#fef08a"; ctx.beginPath(); ctx.arc(comet.x, comet.y, 10, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.arc(comet.x, comet.y, 5, 0, Math.PI * 2); ctx.fill();
-        if (comet.x < -60 || comet.x > canvasW + 60) {
-          comet = null; nextCometIn = getCometInterval(); document.getElementById("comet-chip").classList.add("hidden");
+        const reachedTarget = comet.autoTarget && (comet.fromLeft ? comet.x >= comet.autoFireX : comet.x <= comet.autoFireX);
+        if (reachedTarget) {
+          collectComet(true);
+        } else {
+          const tailDir = comet.vx > 0 ? -1 : 1;
+          const tGrad = ctx.createLinearGradient(comet.x, comet.y, comet.x + tailDir * 52, comet.y - comet.vy * 0.4);
+          tGrad.addColorStop(0, "rgba(253, 224, 71, 0.85)"); tGrad.addColorStop(1, "rgba(253, 224, 71, 0)");
+          ctx.strokeStyle = tGrad; ctx.lineWidth = 10; ctx.lineCap = "round";
+          ctx.beginPath(); ctx.moveTo(comet.x, comet.y); ctx.lineTo(comet.x + tailDir * 52, comet.y - comet.vy * 0.4); ctx.stroke();
+          ctx.fillStyle = "#fef08a"; ctx.beginPath(); ctx.arc(comet.x, comet.y, 10, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.arc(comet.x, comet.y, 5, 0, Math.PI * 2); ctx.fill();
+          if (comet.x < -60 || comet.x > canvasW + 60) {
+            comet = null; nextCometIn = getCometInterval(); document.getElementById("comet-chip").classList.add("hidden");
+          }
         }
       } else {
         nextCometIn -= dt;
