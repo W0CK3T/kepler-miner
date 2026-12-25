@@ -16,7 +16,7 @@
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
   <link rel="apple-touch-icon" href="./icon.svg" />
   <link rel="manifest" href="./manifest.json" />
-  <link rel="stylesheet" href="./styles.css?v=1.0.2" />
+  <link rel="stylesheet" href="./styles.css?v=1.0.5" />
 </head>
 <body class="bg-[var(--background)] text-[var(--foreground)] antialiased">
   <div id="app" class="h-full max-w-md mx-auto flex flex-col border-x border-[var(--border)] bg-[var(--background)] relative">
@@ -160,6 +160,57 @@
         </button>
       </div>
     </div>
+
+    <!-- Floating Feedback Bubble -->
+    <button id="feedback-fab" type="button" class="feedback-fab tap-btn" aria-label="Send feedback" title="Send feedback">
+      💬
+    </button>
+
+    <!-- Feedback Modal -->
+    <div id="feedback-overlay" class="hidden absolute inset-0 z-50 bg-black/65 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="feedback-modal-title">
+      <div class="w-full max-w-xs rounded-2xl bg-[var(--card)] border border-[var(--border)] p-4 shadow-xl space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <h2 id="feedback-modal-title" class="text-base font-bold">💬 Send Feedback</h2>
+          <button id="feedback-close-btn" type="button" class="feedback-close-x tap-btn" aria-label="Close feedback">×</button>
+        </div>
+
+        <form id="feedback-form" class="space-y-3" novalidate>
+          <div>
+            <label for="feedback-name" class="feedback-label">Name / Username</label>
+            <input id="feedback-name" type="text" maxlength="40" autocomplete="nickname" placeholder="e.g. StarPilot42" class="feedback-field" />
+          </div>
+          <div>
+            <div class="flex items-center justify-between">
+              <label for="feedback-message" class="feedback-label">Feedback</label>
+              <span id="feedback-count" class="text-xs tabular text-[var(--muted-foreground)]">0 / 500</span>
+            </div>
+            <textarea id="feedback-message" rows="4" maxlength="500" placeholder="Share a bug, idea, or suggestion..." class="feedback-field"></textarea>
+          </div>
+          <p id="feedback-context" class="text-xs text-[var(--muted-foreground)]"></p>
+          <p id="feedback-error" class="hidden feedback-err"></p>
+          <button id="feedback-submit-btn" type="submit" class="tap-btn w-full py-2.5 rounded-xl font-bold text-sm bg-[var(--primary)] text-[var(--primary-foreground)]">
+            Send Feedback
+          </button>
+        </form>
+
+        <div id="feedback-done" class="hidden space-y-3 text-center">
+          <div class="text-3xl">✅</div>
+          <p id="feedback-done-title" class="text-sm font-bold text-[var(--success)]">Thanks for your feedback!</p>
+          <p id="feedback-done-body" class="text-xs text-[var(--muted-foreground)] leading-relaxed"></p>
+          <div id="feedback-fallback-actions" class="hidden space-y-2">
+            <a id="feedback-github-link" href="https://github.com/W0CK3T/kepler-miner/issues/new" target="_blank" rel="noopener noreferrer" class="feedback-link-btn tap-btn bg-[var(--primary)] text-[var(--primary-foreground)]">
+              Post on GitHub
+            </a>
+            <button id="feedback-copy-btn" type="button" class="tap-btn w-full py-2 rounded-xl font-bold text-xs bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)]">
+              Copy Feedback
+            </button>
+          </div>
+          <button id="feedback-done-close" type="button" class="tap-btn w-full py-2 rounded-xl font-bold text-xs bg-[var(--background)] text-[var(--foreground)] border border-[var(--border)]">
+            Back to Game
+          </button>
+        </div>
+      </div>
+    </div>
   </div>
 
   <script>
@@ -172,8 +223,14 @@
        - Free Respec so players can test different builds anytime!
     ===================================================================== */
 
-    const APP_VERSION = "1.0.4";
+    const APP_VERSION = "1.0.5";
     const SAVE_VERSION = 7;
+    // Optional: paste a Formspree / Web3Forms endpoint URL here for silent in-app submission.
+    // Leave empty to let players submit via pre-filled GitHub Issue or Copy Feedback.
+    const FEEDBACK_ENDPOINT = "";
+    const FEEDBACK_REPO_ISSUES = "https://github.com/W0CK3T/kepler-miner/issues/new";
+    const FEEDBACK_LOG_KEY = "kepler_feedback_log";
+    const FEEDBACK_NAME_KEY = "kepler_feedback_name";
     // Permanent save key — DO NOT rename across updates so player progress stays intact!
     const SAVE_KEY = "kepler_system_v7";
     const SAVE_BACKUP_KEY = "kepler_system_v7_backup";
@@ -1957,6 +2014,167 @@
       btn.addEventListener("click", () => {
         activeTab = btn.dataset.tab; updateHud(); renderTabContent();
       });
+    });
+
+    /* =====================================================================
+       FEEDBACK BUBBLE
+    ===================================================================== */
+    const feedbackOverlay = document.getElementById("feedback-overlay");
+    const feedbackForm = document.getElementById("feedback-form");
+    const feedbackDone = document.getElementById("feedback-done");
+    const feedbackName = document.getElementById("feedback-name");
+    const feedbackMessage = document.getElementById("feedback-message");
+    const feedbackCount = document.getElementById("feedback-count");
+    const feedbackContext = document.getElementById("feedback-context");
+    const feedbackError = document.getElementById("feedback-error");
+    const feedbackSubmitBtn = document.getElementById("feedback-submit-btn");
+    const feedbackDoneTitle = document.getElementById("feedback-done-title");
+    const feedbackDoneBody = document.getElementById("feedback-done-body");
+    const feedbackFallback = document.getElementById("feedback-fallback-actions");
+    const feedbackGithubLink = document.getElementById("feedback-github-link");
+    const feedbackCopyBtn = document.getElementById("feedback-copy-btn");
+
+    let lastFormattedFeedback = "";
+
+    function getFeedbackContextText() {
+      const planet = getActivePlanet();
+      const stageLabel = state.stage > 3 ? `Mastery ${state.stage - 3}` : `Stage ${state.stage}/3`;
+      return `v${APP_VERSION} · ${planet.name} ${stageLabel}`;
+    }
+
+    function openFeedbackModal() {
+      try {
+        const savedName = localStorage.getItem(FEEDBACK_NAME_KEY);
+        if (savedName && !feedbackName.value) feedbackName.value = savedName;
+      } catch {}
+      feedbackError.classList.add("hidden");
+      feedbackForm.classList.remove("hidden");
+      feedbackDone.classList.add("hidden");
+      feedbackContext.textContent = `Includes: ${getFeedbackContextText()}`;
+      feedbackCount.textContent = `${feedbackMessage.value.length} / 500`;
+      feedbackOverlay.classList.remove("hidden");
+    }
+
+    function closeFeedbackModal() {
+      feedbackOverlay.classList.add("hidden");
+    }
+
+    document.getElementById("feedback-fab").addEventListener("click", openFeedbackModal);
+    document.getElementById("feedback-close-btn").addEventListener("click", closeFeedbackModal);
+    document.getElementById("feedback-done-close").addEventListener("click", closeFeedbackModal);
+    feedbackOverlay.addEventListener("click", (e) => {
+      if (e.target === feedbackOverlay) closeFeedbackModal();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !feedbackOverlay.classList.contains("hidden")) closeFeedbackModal();
+    });
+
+    feedbackMessage.addEventListener("input", () => {
+      feedbackCount.textContent = `${feedbackMessage.value.length} / 500`;
+      if (!feedbackError.classList.contains("hidden")) feedbackError.classList.add("hidden");
+    });
+    feedbackName.addEventListener("input", () => {
+      if (!feedbackError.classList.contains("hidden")) feedbackError.classList.add("hidden");
+    });
+
+    feedbackCopyBtn.addEventListener("click", async () => {
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(lastFormattedFeedback);
+        } else {
+          const ta = document.createElement("textarea");
+          ta.value = lastFormattedFeedback;
+          ta.style.position = "fixed";
+          ta.style.opacity = "0";
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand("copy");
+          document.body.removeChild(ta);
+        }
+        showToast("Feedback copied!");
+      } catch {
+        showToast("Could not copy — please select manually");
+      }
+    });
+
+    feedbackForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const name = feedbackName.value.trim();
+      const message = feedbackMessage.value.trim();
+
+      if (!name) {
+        feedbackError.textContent = "Please enter your name or username.";
+        feedbackError.classList.remove("hidden");
+        feedbackName.focus();
+        return;
+      }
+      if (!message) {
+        feedbackError.textContent = "Please write a short feedback message.";
+        feedbackError.classList.remove("hidden");
+        feedbackMessage.focus();
+        return;
+      }
+
+      const contextText = getFeedbackContextText();
+      const entry = {
+        name,
+        message,
+        version: APP_VERSION,
+        planet: getActivePlanet().name,
+        stage: state.stage,
+        createdAt: new Date().toISOString()
+      };
+
+      // Save name & local backup copy separately from game save data
+      try {
+        localStorage.setItem(FEEDBACK_NAME_KEY, name);
+        const existing = JSON.parse(localStorage.getItem(FEEDBACK_LOG_KEY) || "[]");
+        const nextLog = Array.isArray(existing) ? existing : [];
+        nextLog.push(entry);
+        localStorage.setItem(FEEDBACK_LOG_KEY, JSON.stringify(nextLog.slice(-25)));
+      } catch {}
+
+      lastFormattedFeedback = `Feedback from ${name}\nGame: ${contextText}\n\n${message}`;
+      const issueTitle = `[Feedback] ${name}: ${message.slice(0, 50)}${message.length > 50 ? "..." : ""}`;
+      const issueBody = `**From:** ${name}\n**Context:** ${contextText}\n\n${message}`;
+      feedbackGithubLink.href = `${FEEDBACK_REPO_ISSUES}?title=${encodeURIComponent(issueTitle)}&body=${encodeURIComponent(issueBody)}`;
+
+      let sentRemotely = false;
+      if (FEEDBACK_ENDPOINT) {
+        feedbackSubmitBtn.disabled = true;
+        feedbackSubmitBtn.textContent = "Sending...";
+        try {
+          const res = await fetch(FEEDBACK_ENDPOINT, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "Accept": "application/json" },
+            body: JSON.stringify(entry)
+          });
+          sentRemotely = res.ok;
+        } catch {
+          sentRemotely = false;
+        } finally {
+          feedbackSubmitBtn.disabled = false;
+          feedbackSubmitBtn.textContent = "Send Feedback";
+        }
+      }
+
+      feedbackMessage.value = "";
+      feedbackCount.textContent = "0 / 500";
+      feedbackForm.classList.add("hidden");
+      feedbackDone.classList.remove("hidden");
+      sfxMilestone();
+
+      if (sentRemotely) {
+        feedbackDoneTitle.textContent = `Thanks, ${name}!`;
+        feedbackDoneBody.textContent = "Your feedback was sent to the developer.";
+        feedbackFallback.classList.add("hidden");
+      } else {
+        feedbackDoneTitle.textContent = `Thanks, ${name}!`;
+        feedbackDoneBody.textContent = FEEDBACK_ENDPOINT
+          ? "Could not reach the server right now, so it was saved locally. You can also send it below:"
+          : "Saved on this device. Send it to the developer using GitHub or copy it below:";
+        feedbackFallback.classList.remove("hidden");
+      }
     });
 
     /* =====================================================================
