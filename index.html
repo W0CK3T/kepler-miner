@@ -16,7 +16,7 @@
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
   <link rel="apple-touch-icon" href="./icon.svg" />
   <link rel="manifest" href="./manifest.json" />
-  <link rel="stylesheet" href="./styles.css?v=1.0.9" />
+  <link rel="stylesheet" href="./styles.css?v=1.0.10" />
 </head>
 <body class="bg-[var(--background)] text-[var(--foreground)] antialiased">
   <div id="app" class="h-full max-w-md mx-auto flex flex-col border-x border-[var(--border)] bg-[var(--background)] relative">
@@ -29,7 +29,7 @@
             <span id="sector-badge" class="inline-block w-2.5 h-2.5 rounded-full shrink-0" style="background:#f59e0b"></span>
             <span id="planet-header-label" class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)] truncate">Kepler-9 · Stage 1/3</span>
             <span id="sp-pill" class="text-xs font-extrabold tabular px-1.5 py-0 rounded-full bg-[var(--secondary)] text-[var(--foreground)] border border-[var(--border)] shrink-0">🌳 <span id="sp-count">0</span> SP</span>
-            <span id="angel-pill" class="hidden text-xs font-extrabold tabular px-1.5 py-0 rounded-full bg-[var(--secondary)] angel-accent border border-[var(--border)] shrink-0">✨ <span id="angel-count">0</span></span>
+            <span id="angel-pill" class="hidden text-xs font-extrabold tabular px-1.5 py-0 rounded-full bg-[var(--secondary)] angel-accent border border-[var(--border)] shrink-0" title="Dark Matter">🌌 <span id="angel-count">0</span></span>
           </div>
           <div class="flex items-baseline gap-1.5 mt-0.5">
             <h1 id="credits-display" class="text-2xl font-extrabold tracking-tight tabular leading-none">0</h1>
@@ -165,8 +165,8 @@
         <span id="skills-dot" class="hidden nav-dot bg-[var(--success)]"></span>
       </button>
       <button type="button" data-tab="angels" class="nav-btn tap-btn py-2.5 flex flex-col items-center justify-center gap-0.5 text-xs font-semibold border-t-2 border-transparent relative">
-        <span class="text-base leading-none">✨</span>
-        <span>Angels</span>
+        <span class="text-base leading-none">🌌</span>
+        <span class="whitespace-nowrap" style="font-size: 11px;">Dark Matter</span>
         <span id="angels-dot" class="hidden nav-dot" style="background:#a855f7"></span>
       </button>
     </nav>
@@ -251,7 +251,7 @@
        - Free Respec so players can test different builds anytime!
     ===================================================================== */
 
-    const APP_VERSION = "1.0.9";
+    const APP_VERSION = "1.0.10";
     const SAVE_VERSION = 7;
     const PANEL_MIN_KEY = "kepler_ui_panel_min";
     // Public Google Apps Script Web App "/exec" URL (see FEEDBACK_SETUP.md).
@@ -355,25 +355,26 @@
     ];
 
     /* ---------------------------------------------------------------------
-       ASTRAL ANGELS (AdVenture Capitalist-style Prestige System)
-       - First Angel earned at 150K lifetime CR: floor(sqrt(lifetimeEarned / 150K))
-       - Each unspent Angel adds passive income bonus (starts at +2% per Angel)
-       - Spend Angels on permanent Angel Upgrades (clear net-bonus preview!)
+       DARK MATTER PRESTIGE SYSTEM
+       - First Dark Matter earned at 150K lifetime CR: floor(sqrt(lifetimeEarned / 150K))
+       - Each unspent Dark Matter adds passive income bonus (starts at +2% each)
+       - Spend Dark Matter on permanent upgrades (clear net-bonus preview!)
+       - Note: internal IDs & save keys kept unchanged to preserve player saves.
     --------------------------------------------------------------------- */
     const ANGEL_SCALE = 150000;
     const ANGEL_UPGRADES = [
-      { id: "ang_eff_1",       name: "Celestial Harmony I",  icon: "✨", desc: "Each Angel gives +5% bonus (up from +2%)",       cost: 5,    type: "eff",      add: 0.03 },
-      { id: "ang_x2_all",      name: "Starlight Blessing",   icon: "🌟", desc: "×2 ALL income across every world",              cost: 12,   type: "mult",     mult: 2 },
-      { id: "ang_start_drones",name: "Vanguard Fleet",       icon: "🛸", desc: "Start every planet & reset with 10 Scout Drones",cost: 20,   type: "special" },
-      { id: "ang_laser_fast",  name: "Hyper-Pulse Core",     icon: "🔦", desc: "Auto-laser fires 25% faster",                   cost: 35,   type: "special" },
-      { id: "ang_eff_2",       name: "Celestial Harmony II", icon: "💫", desc: "Each Angel gives +10% bonus (+5% more)",        cost: 60,   type: "eff",      add: 0.05 },
-      { id: "ang_x3_all",      name: "Astral Resonance",     icon: "🔮", desc: "×3 ALL income across every world",              cost: 100,  type: "mult",     mult: 3 },
-      { id: "ang_smelter_x3",  name: "Solar Forge",          icon: "🛰️", desc: "Orbital Smelters & Quantum Rigs ×3 output",     cost: 180,  type: "special" },
-      { id: "ang_crit_boost",  name: "Nova Targeting",       icon: "💥", desc: "+15% Crit chance & crits deal ×8 (up from ×5)", cost: 320,  type: "special" },
-      { id: "ang_eff_3",       name: "Celestial Harmony III",icon: "🌌", desc: "Each Angel gives +20% bonus (+10% more)",       cost: 550,  type: "eff",      add: 0.10 },
-      { id: "ang_discount",    name: "Warp Logistics",       icon: "⚙️", desc: "All mining rigs cost 25% less",                 cost: 950,  type: "special" },
-      { id: "ang_x5_all",      name: "Galactic Ascension",   icon: "👑", desc: "×5 ALL income across every world",              cost: 2000, type: "mult",     mult: 5 },
-      { id: "ang_eff_4",       name: "Apex Singularity",     icon: "♾️", desc: "Each Angel gives +50% bonus (+30% more)",       cost: 5000, type: "eff",      add: 0.30 }
+      { id: "ang_eff_1",       name: "Event Horizon I",      icon: "🌑", desc: "Each Dark Matter gives +5% bonus (up from +2%)", cost: 5,    type: "eff",      add: 0.03 },
+      { id: "ang_x2_all",      name: "Void Amplification",   icon: "🌀", desc: "×2 ALL income across every world",                cost: 12,   type: "mult",     mult: 2 },
+      { id: "ang_start_drones",name: "Vanguard Fleet",       icon: "🛸", desc: "Start every planet & reset with 10 Scout Drones", cost: 20,   type: "special" },
+      { id: "ang_laser_fast",  name: "Hyper-Pulse Core",     icon: "🔦", desc: "Auto-laser fires 25% faster",                     cost: 35,   type: "special" },
+      { id: "ang_eff_2",       name: "Event Horizon II",     icon: "🕳️", desc: "Each Dark Matter gives +10% bonus (+5% more)",    cost: 60,   type: "eff",      add: 0.05 },
+      { id: "ang_x3_all",      name: "Gravity Well",         icon: "🔮", desc: "×3 ALL income across every world",                cost: 100,  type: "mult",     mult: 3 },
+      { id: "ang_smelter_x3",  name: "Solar Forge",          icon: "🛰️", desc: "Orbital Smelters & Quantum Rigs ×3 output",       cost: 180,  type: "special" },
+      { id: "ang_crit_boost",  name: "Nova Targeting",       icon: "💥", desc: "+15% Crit chance & crits deal ×8 (up from ×5)",   cost: 320,  type: "special" },
+      { id: "ang_eff_3",       name: "Event Horizon III",    icon: "🌌", desc: "Each Dark Matter gives +20% bonus (+10% more)",   cost: 550,  type: "eff",      add: 0.10 },
+      { id: "ang_discount",    name: "Warp Logistics",       icon: "⚙️", desc: "All mining rigs cost 25% less",                   cost: 950,  type: "special" },
+      { id: "ang_x5_all",      name: "Cosmic Singularity",   icon: "👑", desc: "×5 ALL income across every world",                cost: 2000, type: "mult",     mult: 5 },
+      { id: "ang_eff_4",       name: "Apex Vacuum",          icon: "♾️", desc: "Each Dark Matter gives +50% bonus (+30% more)",   cost: 5000, type: "eff",      add: 0.30 }
     ];
 
     /* ---------------------------------------------------------------------
@@ -1178,7 +1179,7 @@
     function ascendWithAngels() {
       const pending = getPendingAngels();
       if (pending <= 0) {
-        showToast("Earn more lifetime CR to claim your next Angel!");
+        showToast("Earn more lifetime CR to condense Dark Matter!");
         return;
       }
       const prevMult = getAngelTotalMult();
@@ -1187,7 +1188,7 @@
       state.ascensions = (state.ascensions || 0) + 1;
 
       // Soft prestige reset: planets, stage, credits, rigs, tech reset
-      // Keeps: Astral Angels, Angel Upgrades, Skill Tree, SP & Lifetime Stats!
+      // Keeps: Dark Matter, Dark Matter Upgrades, Skill Tree, SP & Lifetime Stats!
       state.planetIndex = 0;
       state.stage = 1;
       state.credits = 0;
@@ -1212,10 +1213,10 @@
       spawnShockwave(l.cx, l.cy, "#fde047", 2);
 
       showModal(
-        "✨",
-        `Ascension #${state.ascensions}!`,
-        `You reset to Kepler-9 keeping your Skill Tree, Astral Angels, and Angel Upgrades. Your income multiplier jumped from ${prevMult.toFixed(2)}× to ${newMult.toFixed(2)}×!`,
-        `+${formatNum(pending)} Angels (${formatNum(state.astralAngels)} held)`,
+        "🌌",
+        `Quantum Collapse #${state.ascensions}!`,
+        `You reset to Kepler-9 keeping your Skill Tree, Dark Matter, and Dark Matter Upgrades. Your income multiplier jumped from ${prevMult.toFixed(2)}× to ${newMult.toFixed(2)}×!`,
+        `+${formatNum(pending)} Dark Matter (${formatNum(state.astralAngels)} held)`,
         hasAngelUpgrade("ang_start_drones") ? "Vanguard Fleet deployed 10 free Scout Drones!" : ""
       );
 
@@ -1229,7 +1230,7 @@
       const u = ANGEL_UPGRADES.find((x) => x.id === upgradeId);
       if (!u || hasAngelUpgrade(u.id)) return;
       if ((state.astralAngels || 0) < u.cost) {
-        showToast(`Need ${formatNum(u.cost)} Astral Angels!`);
+        showToast(`Need ${formatNum(u.cost)} Dark Matter!`);
         return;
       }
       state.astralAngels -= u.cost;
@@ -2695,7 +2696,7 @@
       if (pTitle) {
         pTitle.textContent = activeTab === "mine"
           ? "Mine Upgrades"
-          : (activeTab === "tech" ? "Tech Lab" : (activeTab === "skills" ? "Skill Tree" : "Astral Angels"));
+          : (activeTab === "tech" ? "Tech Lab" : (activeTab === "skills" ? "Skill Tree" : "Dark Matter"));
       }
       if (pDot) {
         const showDot = isPanelMinimized() && (canRig || canTech || canSkill || hasAngelAlert);
@@ -2759,13 +2760,13 @@
         const barEl = document.getElementById("angels-progress-bar");
         if (barEl) barEl.style.width = `${nextInfo.pct.toFixed(1)}%`;
         const nextTxt = document.getElementById("angels-next-text");
-        if (nextTxt) nextTxt.textContent = `Next Angel in ${formatNum(nextInfo.remaining)} CR`;
+        if (nextTxt) nextTxt.textContent = `Next in ${formatNum(nextInfo.remaining)} CR`;
         const ascBtn = document.getElementById("ascend-btn");
         if (ascBtn && ascBtn.dataset.armed !== "1") {
           ascBtn.disabled = pendingAngels <= 0;
           ascBtn.textContent = pendingAngels > 0
-            ? `✨ Claim +${formatNum(pendingAngels)} Angel${pendingAngels === 1 ? "" : "s"} & Reset`
-            : `Earn ${formatNum(nextInfo.remaining)} CR for +1 Angel`;
+            ? `🌌 Claim +${formatNum(pendingAngels)} Dark Matter & Reset`
+            : `Earn ${formatNum(nextInfo.remaining)} CR for +1 Dark Matter`;
           ascBtn.className = pendingAngels > 0
             ? "tap-btn w-full py-2.5 rounded-xl text-xs font-extrabold angel-btn-primary"
             : "tap-btn w-full py-2.5 rounded-xl text-xs font-bold border border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)] opacity-60";
@@ -2776,7 +2777,7 @@
           const afterM = getAngelTotalMult((state.astralAngels || 0) + pendingAngels);
           previewEl.textContent = pendingAngels > 0
             ? `${currM.toFixed(2)}× → ${afterM.toFixed(2)}× after reset`
-            : `${currM.toFixed(2)}× current Angel bonus`;
+            : `${currM.toFixed(2)}× current Dark Matter bonus`;
         }
       }
     }
@@ -2998,8 +2999,8 @@
             <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">Critical Taps</span><span class="font-bold tabular">${state.stats.crits}</span></div>
             <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">Comets Caught</span><span class="font-bold tabular">${state.stats.cometsCaught}</span></div>
             <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">Lifetime Earned</span><span class="font-bold tabular">${formatNum(state.stats.lifetimeEarned)} CR</span></div>
-            <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">Ascensions</span><span class="font-bold tabular angel-accent">${state.ascensions || 0}</span></div>
-            <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">Angels Claimed</span><span class="font-bold tabular angel-accent">✨ ${formatNum(state.angelsClaimedTotal || 0)}</span></div>
+            <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">Quantum Collapses</span><span class="font-bold tabular angel-accent">${state.ascensions || 0}</span></div>
+            <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">Dark Matter Claimed</span><span class="font-bold tabular angel-accent">🌌 ${formatNum(state.angelsClaimedTotal || 0)}</span></div>
           </div>
 
           <div class="pt-1 pb-2 text-center">
@@ -3097,7 +3098,7 @@
                         canAfford
                           ? (prev.drops ? "angel-btn-warn" : "angel-btn-primary")
                           : "border border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)] opacity-60"
-                      }">✨ ${formatNum(u.cost)}</button>`
+                      }">🌌 ${formatNum(u.cost)}</button>`
               }
             </div>
           `;
@@ -3107,19 +3108,19 @@
           <div class="angel-hero rounded-2xl p-3 space-y-2.5">
             <div class="flex items-center justify-between gap-2">
               <div>
-                <div class="text-xs font-bold uppercase tracking-wider angel-accent">✨ Astral Angels</div>
-                <div class="text-xs text-[var(--muted-foreground)]">Reset for a bigger permanent multiplier</div>
+                <div class="text-xs font-bold uppercase tracking-wider angel-accent">🌌 Dark Matter</div>
+                <div class="text-xs text-[var(--muted-foreground)]">Reset your system to condense Dark Matter</div>
               </div>
-              <span class="text-xs font-bold tabular text-[var(--muted-foreground)]">Asc. #${state.ascensions || 0}</span>
+              <span class="text-xs font-bold tabular text-[var(--muted-foreground)]">Collapse #${state.ascensions || 0}</span>
             </div>
 
             <div class="grid grid-cols-3 gap-1.5 text-center">
               <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-2">
                 <div class="text-xs text-[var(--muted-foreground)]">Held</div>
-                <div class="text-sm font-extrabold tabular angel-accent">✨ ${formatNum(held)}</div>
+                <div class="text-sm font-extrabold tabular angel-accent">🌌 ${formatNum(held)}</div>
               </div>
               <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-2">
-                <div class="text-xs text-[var(--muted-foreground)]">Per Angel</div>
+                <div class="text-xs text-[var(--muted-foreground)]">Per Unit</div>
                 <div class="text-sm font-extrabold tabular">+${effPct}%</div>
               </div>
               <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-2">
@@ -3131,32 +3132,32 @@
             <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] p-2.5 space-y-1.5">
               <div class="flex items-center justify-between text-xs">
                 <span class="font-semibold">Claim on Reset: <span id="angels-pending-val" class="font-extrabold tabular angel-accent">+${formatNum(pending)}</span></span>
-                <span id="angels-next-text" class="tabular text-[var(--muted-foreground)]">Next Angel in ${formatNum(nextInfo.remaining)} CR</span>
+                <span id="angels-next-text" class="tabular text-[var(--muted-foreground)]">Next in ${formatNum(nextInfo.remaining)} CR</span>
               </div>
               <div class="h-2 rounded-full bg-[var(--background)] border border-[var(--border)] overflow-hidden">
                 <div id="angels-progress-bar" class="h-full rounded-full angel-bar-fill transition-all duration-150" style="width:${nextInfo.pct.toFixed(1)}%"></div>
               </div>
               <div id="angels-preview-mult" class="text-xs text-center font-semibold tabular text-[var(--muted-foreground)]">
-                ${pending > 0 ? `${currMult.toFixed(2)}× → ${afterMult.toFixed(2)}× after reset` : `${currMult.toFixed(2)}× current Angel bonus`}
+                ${pending > 0 ? `${currMult.toFixed(2)}× → ${afterMult.toFixed(2)}× after reset` : `${currMult.toFixed(2)}× current Dark Matter bonus`}
               </div>
             </div>
 
             <div class="text-xs text-[var(--muted-foreground)] leading-snug">
               <span class="font-semibold text-[var(--foreground)]">Resets:</span> planets, stage, credits, rigs &amp; tech.<br />
-              <span class="font-semibold text-[var(--success)]">Keeps:</span> all Astral Angels, Angel Upgrades, Skill Tree &amp; stats.
+              <span class="font-semibold text-[var(--success)]">Keeps:</span> all Dark Matter, Dark Matter Upgrades, Skill Tree &amp; stats.
             </div>
 
             <button id="ascend-btn" type="button" data-armed="0" ${pending > 0 ? "" : "disabled"}
               class="${pending > 0 ? "tap-btn w-full py-2.5 rounded-xl text-xs font-extrabold angel-btn-primary" : "tap-btn w-full py-2.5 rounded-xl text-xs font-bold border border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)] opacity-60"}">
-              ${pending > 0 ? `✨ Claim +${formatNum(pending)} Angel${pending === 1 ? "" : "s"} & Reset` : `Earn ${formatNum(nextInfo.remaining)} CR for +1 Angel`}
+              ${pending > 0 ? `🌌 Claim +${formatNum(pending)} Dark Matter & Reset` : `Earn ${formatNum(nextInfo.remaining)} CR for +1 Dark Matter`}
             </button>
           </div>
 
           <div class="pt-1 flex items-center justify-between">
-            <span class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">Angel Upgrades (${ANGEL_UPGRADES.filter((u) => hasAngelUpgrade(u.id)).length}/${ANGEL_UPGRADES.length})</span>
+            <span class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">Dark Matter Upgrades (${ANGEL_UPGRADES.filter((u) => hasAngelUpgrade(u.id)).length}/${ANGEL_UPGRADES.length})</span>
             <span class="text-xs text-[var(--muted-foreground)]">Permanent</span>
           </div>
-          <p class="text-xs text-[var(--muted-foreground)]">Spend Angels like AdVenture Capitalist—each spent Angel trades its passive % for a stronger permanent perk.</p>
+          <p class="text-xs text-[var(--muted-foreground)]">Spend Dark Matter for permanent perks—each unit spent trades its passive % for a stronger upgrade.</p>
           <div class="space-y-2 pb-2">${upgradeCards}</div>
         `;
 
@@ -3189,14 +3190,14 @@
             const u = ANGEL_UPGRADES.find((x) => x.id === id);
             if (!u || hasAngelUpgrade(id) || (state.astralAngels || 0) < u.cost) return;
             const prev = previewAngelUpgradeMult(u);
-            // Warn with 2-tap confirm if spending Angels would temporarily reduce total multiplier
+            // Warn with 2-tap confirm if spending Dark Matter would temporarily reduce total multiplier
             if (prev.drops && btn.dataset.armed !== "1") {
               btn.dataset.armed = "1";
               btn.textContent = "Confirm?";
               clearTimeout(armTimer);
               armTimer = setTimeout(() => {
                 btn.dataset.armed = "0";
-                btn.textContent = `✨ ${formatNum(u.cost)}`;
+                btn.textContent = `🌌 ${formatNum(u.cost)}`;
               }, 3500);
               return;
             }
