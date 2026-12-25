@@ -16,7 +16,7 @@
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
   <link rel="apple-touch-icon" href="./icon.svg" />
   <link rel="manifest" href="./manifest.json" />
-  <link rel="stylesheet" href="./styles.css?v=1.0.6" />
+  <link rel="stylesheet" href="./styles.css?v=1.0.8" />
 </head>
 <body class="bg-[var(--background)] text-[var(--foreground)] antialiased">
   <div id="app" class="h-full max-w-md mx-auto flex flex-col border-x border-[var(--border)] bg-[var(--background)] relative">
@@ -70,8 +70,8 @@
       <div id="planet-bar" class="flex items-center gap-1.5 mt-2 pt-1.5 border-t border-[var(--card-border)] overflow-x-auto no-scrollbar"></div>
     </header>
 
-    <!-- Interactive Space Mining Viewport (clean v1 feel) -->
-    <section class="relative shrink-0 bg-[#0b1320] border-b border-[var(--border)]" style="height: 224px;">
+    <!-- Interactive Space Mining Viewport -->
+    <section id="viewport-section" class="viewport-section relative shrink-0 bg-[#0b1320] border-b border-[var(--border)]">
       <canvas id="game-canvas" aria-label="Tap planet to mine ore"></canvas>
 
       <div class="pointer-events-none absolute top-2 left-2.5">
@@ -84,6 +84,16 @@
         <span id="laser-chip" class="px-2 py-0.5 rounded-full bg-black/55 border border-white/15 text-xs font-semibold text-white/90 tabular whitespace-nowrap">
           🔦 10.0s
         </span>
+      </div>
+
+      <div class="pointer-events-none absolute left-2.5" style="top: 4rem;">
+        <span id="depth-chip" class="px-2 py-0.5 rounded-full bg-black/55 border border-white/15 text-xs font-semibold text-white/90 tabular whitespace-nowrap">
+          ⛏ Crust
+        </span>
+      </div>
+
+      <div id="drill-banner" class="hidden drill-banner">
+        DRILLING TO MANTLE
       </div>
 
       <div class="pointer-events-none absolute top-2 right-2.5 flex items-center gap-1.5">
@@ -100,7 +110,7 @@
       </div>
 
       <div id="tap-hint" class="pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-black/55 border border-white/15 text-xs font-medium text-white/90 whitespace-nowrap">
-        Tap the planetoid to mine
+        Tap the planet to mine
       </div>
 
       <div class="pointer-events-none absolute bottom-2 left-2.5 px-2 py-0.5 rounded-full bg-black/55 border border-white/15 text-xs font-semibold text-white/90 tabular">
@@ -112,18 +122,29 @@
       </div>
     </section>
 
-    <!-- Tab Panels -->
-    <main class="flex-1 min-h-0 flex flex-col bg-[var(--background)]">
-      <div id="mine-toolbar" class="px-3 py-1.5 flex items-center justify-between gap-2 border-b border-[var(--card-border)] shrink-0">
-        <span id="mine-planet-title" class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)] truncate">Kepler-9 · Iron Ore</span>
-        <div class="inline-flex rounded-lg border border-[var(--border)] bg-[var(--card)] p-0.5 text-xs font-semibold shrink-0">
-          <button type="button" data-buy="1" class="buy-mode tap-btn px-2 py-0.5 rounded-md">×1</button>
-          <button type="button" data-buy="10" class="buy-mode tap-btn px-2 py-0.5 rounded-md">×10</button>
-          <button type="button" data-buy="max" class="buy-mode tap-btn px-2 py-0.5 rounded-md">MAX</button>
-        </div>
-      </div>
+    <!-- Collapsible Tab Panels -->
+    <main id="upgrade-panel" class="upgrade-panel flex-1 min-h-0 flex flex-col bg-[var(--background)]">
+      <button id="panel-toggle-btn" type="button" class="panel-toggle-btn tap-btn shrink-0" aria-expanded="true" aria-controls="panel-body" title="Minimize or expand upgrades">
+        <span class="panel-grabber" aria-hidden="true"></span>
+        <span class="panel-toggle-left">
+          <span id="panel-toggle-title" class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">Upgrades</span>
+          <span id="panel-ready-dot" class="hidden inline-block w-2 h-2 rounded-full bg-[var(--primary)]"></span>
+        </span>
+        <span id="panel-toggle-pill" class="panel-toggle-pill">Minimize ⌄</span>
+      </button>
 
-      <div id="tab-content" class="flex-1 min-h-0 scroll-area px-3 py-2.5 space-y-2"></div>
+      <div id="panel-body" class="flex-1 min-h-0 flex flex-col">
+        <div id="mine-toolbar" class="px-3 py-1.5 flex items-center justify-between gap-2 border-b border-[var(--card-border)] shrink-0">
+          <span id="mine-planet-title" class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)] truncate">Kepler-9 · Iron Ore</span>
+          <div class="inline-flex rounded-lg border border-[var(--border)] bg-[var(--card)] p-0.5 text-xs font-semibold shrink-0">
+            <button type="button" data-buy="1" class="buy-mode tap-btn px-2 py-0.5 rounded-md">×1</button>
+            <button type="button" data-buy="10" class="buy-mode tap-btn px-2 py-0.5 rounded-md">×10</button>
+            <button type="button" data-buy="max" class="buy-mode tap-btn px-2 py-0.5 rounded-md">MAX</button>
+          </div>
+        </div>
+
+        <div id="tab-content" class="flex-1 min-h-0 scroll-area px-3 py-2.5 space-y-2"></div>
+      </div>
     </main>
 
     <!-- Bottom Mobile Navigation -->
@@ -145,7 +166,7 @@
     </nav>
 
     <!-- Toast -->
-    <div id="toast-root" class="pointer-events-none fixed top-14 left-1/2 z-50 w-max max-w-[90%]"></div>
+    <div id="toast-root" class="pointer-events-none fixed left-1/2 z-50 w-max max-w-[90%]" style="top: max(0.5rem, env(safe-area-inset-top));"></div>
 
     <!-- Modal -->
     <div id="modal-overlay" class="hidden absolute inset-0 z-40 bg-black/65 flex items-center justify-center p-4">
@@ -224,8 +245,9 @@
        - Free Respec so players can test different builds anytime!
     ===================================================================== */
 
-    const APP_VERSION = "1.0.7";
+    const APP_VERSION = "1.0.8";
     const SAVE_VERSION = 7;
+    const PANEL_MIN_KEY = "kepler_ui_panel_min";
     // Public Google Apps Script Web App "/exec" URL (see FEEDBACK_SETUP.md).
     // Contains NO private credentials, Sheet IDs, or admin access.
     const FEEDBACK_ENDPOINT = "https://script.google.com/macros/s/AKfycbzcpEybRAJUbFrdupSFlfI4ND7BJGTxcpnBjCiaPM9Eyc-K_Qz49gXtWoxDLvUXgKuv/exec";
@@ -854,33 +876,57 @@
       const goal = getCurrentGoal();
       if (!goal.ready) return;
       const planet = getActivePlanet();
+      const layout = getPlanetLayout();
+      const prevDepth = getBaseStageDepth(state.stage, goal.current / Math.max(1, goal.target));
+      let modalArgs = null;
 
       if (goal.isEndless) {
         state.stage += 1;
         state.stats.stagesCleared += 1;
         awardSkillPoints(1);
         sfxVictory();
-        spawnShockwave(canvasW * 0.44, canvasH * 0.56, "#fde047", 3);
-        showModal(
+        spawnShockwave(layout.cx, layout.cy, "#fde047", 3);
+        modalArgs = [
           "🌳",
           "Mastery Stage Complete!",
           "Your colony pushed past Aurelia's frontier. Spend your Skill Point in the Skills tab!",
           `+1 Skill Point (${state.skillPoints} SP available)`
-        );
+        ];
+        triggerDrillAnimation({
+          fromDepth: 0.88,
+          toDepth: 1.0,
+          duration: 2.0,
+          banner: "CORE OVERCHARGE!",
+          color: "#fde047",
+          planetOverride: planet,
+          onDone: () => showModal(...modalArgs)
+        });
       } else if (!goal.isFinalStage) {
+        const clearedStage = state.stage;
         const bonus = Math.floor(goal.target * getStageBonusRate());
         state.stage += 1;
         state.stats.stagesCleared += 1;
         awardSkillPoints(1);
         addCredits(bonus);
         sfxMilestone();
-        spawnShockwave(canvasW * 0.44, canvasH * 0.56, planet.rim, 2);
-        showModal(
+        spawnShockwave(layout.cx, layout.cy, planet.rim, 2);
+        const nextDepth = getBaseStageDepth(state.stage, 0);
+        const layerName = state.stage === 2 ? "MANTLE" : "CORE";
+        modalArgs = [
           "🎉",
-          `${planet.name} Stage ${state.stage - 1} Complete!`,
-          `Efficiency rises +10% on ${planet.name}. Visit the Skills tab to upgrade your tree!`,
+          `${planet.name} Stage ${clearedStage} Complete!`,
+          `Drilled deeper into ${planet.name}'s ${layerName.toLowerCase()}! Efficiency rises +10%. Visit the Skills tab to upgrade your tree!`,
           `+1 Skill Point · +${formatNum(bonus)} CR`
-        );
+        ];
+        triggerDrillAnimation({
+          fromDepth: prevDepth,
+          toDepth: nextDepth,
+          duration: 2.4,
+          banner: `DRILLING TO ${layerName}`,
+          color: planet.vein,
+          planetOverride: planet,
+          onDone: () => showModal(...modalArgs)
+        });
       } else {
         // PLANET COMPLETE -> +2 Skill Points + Fresh Launch (NO credit carryover!)
         state.completedPlanets[planet.id] = true;
@@ -890,8 +936,7 @@
         const nextIdx = state.planetIndex + 1;
         const hasNext = nextIdx < PLANETS.length;
         sfxVictory();
-        warpFlash = 1;
-        spawnShockwave(canvasW * 0.44, canvasH * 0.56, planet.rim, 3);
+        spawnShockwave(layout.cx, layout.cy, planet.rim, 3);
 
         if (hasNext) {
           const nextPlanet = PLANETS[nextIdx];
@@ -908,24 +953,49 @@
           ringPulseTimer = 12;
           autoLaserTimer = getAutoLaserInterval();
 
-          showModal(
+          modalArgs = [
             "🪐",
             `${planet.name} Completed!`,
-            `Launching fresh to ${nextPlanet.name} (${nextPlanet.twistLabel}). Spend your new Skill Points to customize your build!`,
+            `Core breached! Launching fresh to ${nextPlanet.name} (${nextPlanet.twistLabel}). Spend your new Skill Points to customize your build!`,
             `+2 Skill Points (${state.skillPoints} SP available)`,
             `Credits reset for the new world · Starter grant: ${formatNum(grant)} CR`
-          );
+          ];
+          triggerDrillAnimation({
+            fromDepth: prevDepth,
+            toDepth: 1.02,
+            duration: 2.25,
+            banner: `${planet.name.toUpperCase()} CORE BREACHED!`,
+            color: planet.rim,
+            planetOverride: planet,
+            flashOnEnd: true,
+            onDone: () => {
+              renderPlanetBar(true);
+              updateHud();
+              renderTabContent();
+              showModal(...modalArgs);
+            }
+          });
         } else {
           // Completed all 4 worlds!
           state.stage = 4;
           state.cyclesCompleted += 1;
           awardSkillPoints(2); // Extra +2 SP for full system clear!
-          showModal(
+          modalArgs = [
             "👑",
             "Kepler System Conquered!",
             "You cleared all 4 worlds! Keep pushing Mastery stages or launch a New Cycle in Skills.",
             `+4 Skill Points (${state.skillPoints} SP available)`
-          );
+          ];
+          triggerDrillAnimation({
+            fromDepth: prevDepth,
+            toDepth: 1.02,
+            duration: 2.4,
+            banner: "SYSTEM CORE BREACHED!",
+            color: "#fde047",
+            planetOverride: planet,
+            flashOnEnd: true,
+            onDone: () => showModal(...modalArgs)
+          });
         }
       }
 
@@ -1011,13 +1081,15 @@
       const newM = Math.floor(state.rigs[rigId] / 10);
 
       if (rigId === "smelter" && prevCount === 0) {
+        const l = getPlanetLayout();
         sfxMilestone();
         showToast("🛰️ Orbital Smelter Satellite Deployed!");
-        spawnShockwave(canvasW * 0.44, canvasH * 0.56, "#fb923c", 2);
+        spawnShockwave(l.cx, l.cy, "#fb923c", 2);
       } else if (newM > prevM) {
+        const l = getPlanetLayout();
         sfxMilestone();
         showToast(`${rig.icon} ${rig.name} Milestone! Output ×2!`);
-        spawnShockwave(canvasW * 0.44, canvasH * 0.56, planet.vein, 2);
+        spawnShockwave(l.cx, l.cy, planet.vein, 2);
       } else {
         sfxBuy();
       }
@@ -1034,9 +1106,10 @@
       state.credits -= cost;
       state.upgrades[u.id] = true;
       if (u.id === "laser_cycle") autoLaserTimer = Math.min(autoLaserTimer, getAutoLaserInterval());
+      const l = getPlanetLayout();
       sfxMilestone();
       showToast(`Unlocked: ${u.name}!`);
-      spawnShockwave(canvasW * 0.44, canvasH * 0.56, "#38bdf8", 2);
+      spawnShockwave(l.cx, l.cy, "#38bdf8", 2);
       saveState();
       updateHud();
       renderTabContent();
@@ -1047,9 +1120,10 @@
       const dur = getOverdriveDuration();
       overdriveTimer = dur;
       overdriveCooldown = getOverdriveCooldownDuration();
+      const l = getPlanetLayout();
       sfxMilestone();
       showToast(`System Overdrive! ${getOverdriveMultiplier()}× for ${dur}s`);
-      spawnShockwave(canvasW * 0.44, canvasH * 0.56, "#38bdf8", 2);
+      spawnShockwave(l.cx, l.cy, "#38bdf8", 2);
       updateHud();
     }
 
@@ -1083,34 +1157,366 @@
     }
 
     /* =====================================================================
-       CLEAN V1 CANVAS SCENE
+       ENHANCED PLANET SCENE (BIGGER, DETAILED, STAGE DRILL-DOWN)
     ===================================================================== */
     const canvas = document.getElementById("game-canvas");
     const ctx = canvas.getContext("2d");
     let canvasW = 360;
-    let canvasH = 224;
+    let canvasH = 260;
 
-    const stars = Array.from({ length: 66 }, (_, i) => ({
-      x: ((i * 73.1) % 100) / 100,
-      y: ((i * 41.7) % 100) / 100,
-      r: i % 3 === 0 ? 1.5 : 0.9,
-      phase: i * 1.13
+    const stars = Array.from({ length: 84 }, (_, i) => ({
+      x: ((i * 73.1 + 11.3) % 100) / 100,
+      y: ((i * 41.7 + 7.1) % 100) / 100,
+      r: i % 9 === 0 ? 1.85 : (i % 3 === 0 ? 1.35 : 0.8),
+      phase: i * 1.13,
+      tint: i % 11 === 0 ? "#fde68a" : (i % 7 === 0 ? "#bae6fd" : "#e2e8f0")
     }));
 
-    const snowFlakes = Array.from({ length: 28 }, (_, i) => ({
+    const snowFlakes = Array.from({ length: 30 }, (_, i) => ({
       x: ((i * 37.9) % 100) / 100,
       y: ((i * 61.3) % 100) / 100,
       s: 12 + (i % 5) * 6,
-      r: 1.2 + (i % 2) * 0.8
+      r: 1.1 + (i % 2) * 0.75
     }));
 
-    const craters = [
-      { a: -0.6, d: 0.42, r: 0.16 },
-      { a: 0.85, d: 0.52, r: 0.13 },
-      { a: 2.2, d: 0.36, r: 0.18 },
-      { a: -2.1, d: 0.58, r: 0.11 },
-      { a: 1.5, d: 0.18, r: 0.09 }
+    const PLANET_STRATA = {
+      kepler9:  { crust: "#5d6e82", rock: "#3d4a5a", mantle: "#7c4724", deep: "#a14c1e", vein: "#f59e0b", core: "#fef08a", coreMid: "#f97316", cloud: "rgba(226, 232, 240, 0.11)" },
+      cryo4:    { crust: "#6fb3cf", rock: "#2c617d", mantle: "#1b4464", deep: "#155e75", vein: "#38bdf8", core: "#f0f9ff", coreMid: "#38bdf8", cloud: "rgba(224, 242, 254, 0.16)" },
+      vulcanis: { crust: "#6e3830", rock: "#3d1b18", mantle: "#7f1d1d", deep: "#b91c1c", vein: "#fb7185", core: "#fef9c3", coreMid: "#f97316", cloud: "rgba(254, 202, 202, 0.08)" },
+      aurelia:  { crust: "#c9a562", rock: "#876638", mantle: "#5b4222", deep: "#065f46", vein: "#34d399", core: "#fef9c3", coreMid: "#34d399", cloud: "rgba(254, 243, 199, 0.14)" }
+    };
+
+    const OUTPOST_LIGHTS = [
+      { a: -0.95, d: 0.56 }, { a: 0.52, d: 0.62 }, { a: 1.18, d: 0.48 },
+      { a: -1.45, d: 0.40 }, { a: 2.35, d: 0.54 }, { a: -2.55, d: 0.42 },
+      { a: 0.18, d: 0.72 }, { a: 1.85, d: 0.68 }
     ];
+
+    function isPanelMinimized() {
+      const app = document.getElementById("app");
+      return !!(app && app.classList.contains("panel-minimized"));
+    }
+
+    function getPlanetLayout(planetOverride = null) {
+      const minimized = isPanelMinimized();
+      const planet = planetOverride || getActivePlanet();
+      const cx = minimized ? canvasW * 0.50 : canvasW * 0.48;
+      const cy = minimized ? canvasH * 0.53 : canvasH * 0.54;
+      const wFactor = planet.hasRings ? (minimized ? 0.275 : 0.255) : (minimized ? 0.325 : 0.295);
+      const hFactor = minimized ? 0.325 : 0.335;
+      const baseR = Math.max(54, Math.min(canvasW * wFactor, canvasH * hFactor));
+      const stX = canvasW * 0.85;
+      const stY = minimized ? canvasH * 0.20 : canvasH * 0.21;
+      return { cx, cy, baseR, stX, stY, minimized };
+    }
+
+    function mulberry32(seed) {
+      let a = seed >>> 0;
+      return function () {
+        a |= 0; a = (a + 0x6D2B79F5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    const planetTexCache = {};
+    function getPlanetTexture(planet) {
+      if (planetTexCache[planet.id]) return planetTexCache[planet.id];
+      const W = 512, H = 256;
+      const off = document.createElement("canvas");
+      off.width = W;
+      off.height = H;
+      const octx = off.getContext("2d");
+
+      const drawWrap = (x, fn) => {
+        fn(x);
+        if (x < 110) fn(x + W);
+        if (x > W - 110) fn(x - W);
+      };
+
+      const seedMap = { kepler9: 101, cryo4: 202, vulcanis: 303, aurelia: 404 };
+      const rng = mulberry32(seedMap[planet.id] || 77);
+
+      if (planet.id === "aurelia") {
+        // Rich banded gas/crystalline world with swirling storm eye & Solarite arcs
+        const bands = [
+          { y: 0.00, h: 0.14, c: "#8a6d3f" },
+          { y: 0.12, h: 0.12, c: "#e6c785" },
+          { y: 0.22, h: 0.10, c: "#b58442" },
+          { y: 0.30, h: 0.14, c: "#f5e3b3" },
+          { y: 0.42, h: 0.12, c: "#6b502a" },
+          { y: 0.52, h: 0.13, c: "#2f9e7e" },
+          { y: 0.63, h: 0.11, c: "#d9b46e" },
+          { y: 0.72, h: 0.13, c: "#9a743a" },
+          { y: 0.83, h: 0.19, c: "#5e4624" }
+        ];
+        bands.forEach((b) => {
+          octx.fillStyle = b.c;
+          octx.globalAlpha = 0.58;
+          octx.beginPath();
+          octx.moveTo(0, b.y * H);
+          for (let x = 0; x <= W; x += 16) {
+            const wave = Math.sin((x / W) * Math.PI * 4 + b.y * 19) * 3.8 + Math.cos((x / W) * Math.PI * 2 + b.y * 11) * 2.2;
+            octx.lineTo(x, b.y * H + wave);
+          }
+          for (let x = W; x >= 0; x -= 16) {
+            const wave = Math.sin((x / W) * Math.PI * 4 + (b.y + b.h) * 17) * 3.8;
+            octx.lineTo(x, (b.y + b.h) * H + wave);
+          }
+          octx.closePath();
+          octx.fill();
+        });
+        octx.globalAlpha = 1;
+
+        // Great golden-emerald storm oval
+        drawWrap(W * 0.62, (sx) => {
+          const sg = octx.createRadialGradient(sx, H * 0.56, 3, sx, H * 0.56, 36);
+          sg.addColorStop(0, "rgba(254, 249, 195, 0.78)");
+          sg.addColorStop(0.45, "rgba(52, 211, 153, 0.60)");
+          sg.addColorStop(0.8, "rgba(180, 120, 48, 0.35)");
+          sg.addColorStop(1, "rgba(180, 120, 48, 0)");
+          octx.fillStyle = sg;
+          octx.beginPath();
+          octx.ellipse(sx, H * 0.56, 40, 17, -0.06, 0, Math.PI * 2);
+          octx.fill();
+          octx.strokeStyle = "rgba(254, 243, 199, 0.35)";
+          octx.lineWidth = 1.6;
+          octx.beginPath();
+          octx.ellipse(sx, H * 0.56, 26, 10, -0.06, 0, Math.PI * 2);
+          octx.stroke();
+        });
+
+        // Subtle luminous Solarite dust streaks
+        for (let i = 0; i < 42; i++) {
+          const x = rng() * W;
+          const y = (0.12 + rng() * 0.76) * H;
+          const len = 18 + rng() * 52;
+          octx.strokeStyle = i % 3 === 0 ? "rgba(110, 231, 183, 0.32)" : "rgba(254, 243, 199, 0.28)";
+          octx.lineWidth = 1 + rng() * 2;
+          drawWrap(x, (wx) => {
+            octx.beginPath();
+            octx.moveTo(wx, y);
+            octx.lineTo(wx + len, y + (rng() - 0.5) * 4);
+            octx.stroke();
+          });
+        }
+      } else if (planet.id === "cryo4") {
+        // Glacial ice plateaus & sweeping frost currents
+        for (let i = 0; i < 24; i++) {
+          const x = rng() * W;
+          const y = rng() * H;
+          const rx = 26 + rng() * 56;
+          const ry = 12 + rng() * 26;
+          const shade = i % 3 === 0 ? "rgba(186, 230, 253, 0.24)" : (i % 2 === 0 ? "rgba(12, 74, 110, 0.28)" : "rgba(56, 189, 248, 0.16)");
+          octx.fillStyle = shade;
+          drawWrap(x, (wx) => {
+            octx.beginPath();
+            octx.ellipse(wx, y, rx, ry, (rng() - 0.5) * 0.5, 0, Math.PI * 2);
+            octx.fill();
+          });
+        }
+
+        // Frosted polar ice caps
+        const topCap = octx.createLinearGradient(0, 0, 0, H * 0.22);
+        topCap.addColorStop(0, "rgba(240, 249, 255, 0.65)");
+        topCap.addColorStop(1, "rgba(240, 249, 255, 0)");
+        octx.fillStyle = topCap; octx.fillRect(0, 0, W, H * 0.22);
+
+        const botCap = octx.createLinearGradient(0, H, 0, H * 0.78);
+        botCap.addColorStop(0, "rgba(224, 242, 254, 0.62)");
+        botCap.addColorStop(1, "rgba(224, 242, 254, 0)");
+        octx.fillStyle = botCap; octx.fillRect(0, H * 0.78, W, H * 0.22);
+
+        // Deep glacial crevasse network & glowing cyan cryo-rivers
+        for (let i = 0; i < 18; i++) {
+          let x = rng() * W;
+          let y = (0.14 + rng() * 0.72) * H;
+          const pts = [[x, y]];
+          for (let s = 0; s < 5; s++) {
+            x += (rng() - 0.35) * 34;
+            y += (rng() - 0.5) * 26;
+            pts.push([x, Math.max(12, Math.min(H - 12, y))]);
+          }
+          const isGlow = i % 3 === 0;
+          octx.strokeStyle = isGlow ? "rgba(125, 211, 252, 0.65)" : "rgba(12, 42, 66, 0.45)";
+          octx.lineWidth = isGlow ? 2.2 : 1.5;
+          drawWrap(pts[0][0], (baseX) => {
+            const dx = baseX - pts[0][0];
+            octx.beginPath();
+            octx.moveTo(pts[0][0] + dx, pts[0][1]);
+            for (let k = 1; k < pts.length; k++) octx.lineTo(pts[k][0] + dx, pts[k][1]);
+            octx.stroke();
+          });
+        }
+
+        // Sharp crystalline ice craters
+        for (let i = 0; i < 16; i++) {
+          const x = rng() * W;
+          const y = (0.14 + rng() * 0.72) * H;
+          const r = 6 + rng() * 14;
+          drawWrap(x, (wx) => {
+            octx.fillStyle = "rgba(8, 35, 58, 0.28)";
+            octx.beginPath(); octx.arc(wx, y, r, 0, Math.PI * 2); octx.fill();
+            octx.strokeStyle = "rgba(224, 242, 254, 0.42)";
+            octx.lineWidth = 1.4;
+            octx.beginPath(); octx.arc(wx - 1, y - 1, r, Math.PI * 0.9, Math.PI * 1.9); octx.stroke();
+          });
+        }
+      } else if (planet.id === "vulcanis") {
+        // Dark obsidian basalt plates
+        for (let i = 0; i < 28; i++) {
+          const x = rng() * W;
+          const y = rng() * H;
+          const rx = 20 + rng() * 44;
+          const ry = 14 + rng() * 30;
+          octx.fillStyle = i % 2 === 0 ? "rgba(30, 12, 14, 0.42)" : "rgba(120, 48, 38, 0.24)";
+          drawWrap(x, (wx) => {
+            octx.beginPath();
+            octx.ellipse(wx, y, rx, ry, (rng() - 0.5) * 0.9, 0, Math.PI * 2);
+            octx.fill();
+          });
+        }
+
+        // Branching glowing magma rivers
+        for (let i = 0; i < 16; i++) {
+          let x = rng() * W;
+          let y = (0.12 + rng() * 0.76) * H;
+          const pts = [[x, y]];
+          for (let s = 0; s < 5; s++) {
+            x += (rng() - 0.3) * 38;
+            y += (rng() - 0.5) * 28;
+            pts.push([x, Math.max(10, Math.min(H - 10, y))]);
+          }
+          drawWrap(pts[0][0], (baseX) => {
+            const dx = baseX - pts[0][0];
+            octx.strokeStyle = "rgba(249, 115, 22, 0.55)";
+            octx.lineWidth = 5;
+            octx.lineCap = "round";
+            octx.beginPath();
+            octx.moveTo(pts[0][0] + dx, pts[0][1]);
+            for (let k = 1; k < pts.length; k++) octx.lineTo(pts[k][0] + dx, pts[k][1]);
+            octx.stroke();
+
+            octx.strokeStyle = "rgba(254, 240, 138, 0.85)";
+            octx.lineWidth = 1.6;
+            octx.beginPath();
+            octx.moveTo(pts[0][0] + dx, pts[0][1]);
+            for (let k = 1; k < pts.length; k++) octx.lineTo(pts[k][0] + dx, pts[k][1]);
+            octx.stroke();
+          });
+        }
+
+        // Volcanic calderas
+        for (let i = 0; i < 12; i++) {
+          const x = rng() * W;
+          const y = (0.16 + rng() * 0.68) * H;
+          const r = 7 + rng() * 14;
+          drawWrap(x, (wx) => {
+            octx.fillStyle = "rgba(24, 9, 10, 0.58)";
+            octx.beginPath(); octx.arc(wx, y, r, 0, Math.PI * 2); octx.fill();
+            const cg = octx.createRadialGradient(wx, y, 0.5, wx, y, r * 0.62);
+            cg.addColorStop(0, "rgba(254, 240, 138, 0.92)");
+            cg.addColorStop(0.5, "rgba(249, 115, 22, 0.72)");
+            cg.addColorStop(1, "rgba(185, 28, 28, 0)");
+            octx.fillStyle = cg;
+            octx.beginPath(); octx.arc(wx, y, r * 0.62, 0, Math.PI * 2); octx.fill();
+          });
+        }
+      } else {
+        // Kepler-9: Rich rocky highlands, basalt maria, iron canyons & multi-ring craters
+        for (let i = 0; i < 28; i++) {
+          const x = rng() * W;
+          const y = rng() * H;
+          const rx = 24 + rng() * 54;
+          const ry = 16 + rng() * 34;
+          octx.fillStyle = i % 3 === 0
+            ? "rgba(28, 38, 52, 0.36)"
+            : (i % 2 === 0 ? "rgba(148, 163, 184, 0.16)" : "rgba(180, 120, 68, 0.16)");
+          drawWrap(x, (wx) => {
+            octx.beginPath();
+            octx.ellipse(wx, y, rx, ry, (rng() - 0.5) * 0.6, 0, Math.PI * 2);
+            octx.fill();
+          });
+        }
+
+        // Fine regolith speckles
+        for (let i = 0; i < 160; i++) {
+          const x = rng() * W;
+          const y = rng() * H;
+          octx.fillStyle = i % 2 === 0 ? "rgba(255, 255, 255, 0.08)" : "rgba(0, 0, 0, 0.12)";
+          octx.fillRect(x, y, 1.5 + rng() * 2, 1.5 + rng() * 2);
+        }
+
+        // Detailed multi-ring craters (outer ejecta rim + bowl + inner lit crescent)
+        for (let i = 0; i < 20; i++) {
+          const x = rng() * W;
+          const y = (0.12 + rng() * 0.76) * H;
+          const r = 6 + rng() * 18;
+          drawWrap(x, (wx) => {
+            octx.fillStyle = "rgba(148, 163, 184, 0.14)";
+            octx.beginPath(); octx.arc(wx, y, r * 1.24, 0, Math.PI * 2); octx.fill();
+            octx.fillStyle = "rgba(15, 23, 35, 0.36)";
+            octx.beginPath(); octx.arc(wx, y, r, 0, Math.PI * 2); octx.fill();
+            octx.strokeStyle = "rgba(226, 232, 240, 0.24)";
+            octx.lineWidth = 1.4;
+            octx.beginPath(); octx.arc(wx - 1.2, y - 1.2, r * 0.96, Math.PI * 0.85, Math.PI * 1.85); octx.stroke();
+            octx.strokeStyle = "rgba(0, 0, 0, 0.28)";
+            octx.beginPath(); octx.arc(wx + 1, y + 1, r * 0.94, -0.15, Math.PI * 0.85); octx.stroke();
+          });
+        }
+
+        // Glowing amber iron-ore vein fissures
+        for (let i = 0; i < 12; i++) {
+          let x = rng() * W;
+          let y = (0.18 + rng() * 0.64) * H;
+          const pts = [[x, y]];
+          for (let s = 0; s < 4; s++) {
+            x += (rng() - 0.35) * 32;
+            y += (rng() - 0.5) * 24;
+            pts.push([x, Math.max(14, Math.min(H - 14, y))]);
+          }
+          drawWrap(pts[0][0], (baseX) => {
+            const dx = baseX - pts[0][0];
+            octx.strokeStyle = "rgba(245, 158, 11, 0.55)";
+            octx.lineWidth = 2.6;
+            octx.lineCap = "round";
+            octx.beginPath();
+            octx.moveTo(pts[0][0] + dx, pts[0][1]);
+            for (let k = 1; k < pts.length; k++) octx.lineTo(pts[k][0] + dx, pts[k][1]);
+            octx.stroke();
+            // Mineral node spark
+            octx.fillStyle = "rgba(253, 224, 71, 0.8)";
+            octx.beginPath();
+            octx.arc(pts[1][0] + dx, pts[1][1], 2.5, 0, Math.PI * 2);
+            octx.fill();
+          });
+        }
+      }
+
+      planetTexCache[planet.id] = off;
+      return off;
+    }
+
+    function getBaseStageDepth(stage, progress = 0) {
+      const p = Math.max(0, Math.min(1, progress));
+      if (stage <= 1) return 0.22 + p * 0.14;
+      if (stage === 2) return 0.54 + p * 0.14;
+      if (stage === 3) return 0.84 + p * 0.11;
+      return 1.0;
+    }
+
+    function getDepthLabel(stage) {
+      if (drillAnim) return "⛏ Drilling!";
+      if (stage <= 1) return "⛏ Crust";
+      if (stage === 2) return "⛏ Mantle";
+      if (stage === 3) return "⛏ Deep Core";
+      return "🔥 Core Breach";
+    }
+
+    function easeInOutCubic(t) {
+      return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+    }
 
     let rockSquash = 0;
     let rockAngle = 0;
@@ -1122,6 +1528,47 @@
     let comet = null;
     let nextCometIn = 42;
     let simTime = 0;
+    let drillAnim = null;
+
+    function triggerDrillAnimation(opts) {
+      drillAnim = {
+        elapsed: 0,
+        duration: opts.duration || 2.3,
+        fromDepth: opts.fromDepth,
+        toDepth: opts.toDepth,
+        banner: opts.banner || "DRILLING DEEPER",
+        color: opts.color || "#fde047",
+        planetOverride: opts.planetOverride || null,
+        flashOnEnd: !!opts.flashOnEnd,
+        onDone: opts.onDone || null,
+        midShockFired: false,
+        endShockFired: false,
+        sparkTick: 0
+      };
+      const bannerEl = document.getElementById("drill-banner");
+      if (bannerEl) {
+        bannerEl.textContent = drillAnim.banner;
+        bannerEl.style.borderColor = drillAnim.color;
+        bannerEl.classList.remove("hidden");
+      }
+      updateHud();
+    }
+
+    function getCurrentDepthFraction() {
+      if (drillAnim) {
+        const u = Math.min(1, drillAnim.elapsed / drillAnim.duration);
+        // Brief charge-up (0..0.14), main plunge (0.14..0.82), settle bounce (0.82..1)
+        if (u < 0.14) return drillAnim.fromDepth;
+        if (u < 0.82) {
+          const p = (u - 0.14) / 0.68;
+          return drillAnim.fromDepth + (drillAnim.toDepth - drillAnim.fromDepth) * easeInOutCubic(p);
+        }
+        const s = (u - 0.82) / 0.18;
+        return drillAnim.toDepth + Math.sin(s * Math.PI) * 0.025;
+      }
+      const goal = getCurrentGoal();
+      return getBaseStageDepth(state.stage, goal.current / Math.max(1, goal.target));
+    }
 
     function resizeCanvas() {
       const rect = canvas.parentElement.getBoundingClientRect();
@@ -1136,13 +1583,21 @@
     ro.observe(canvas.parentElement);
     resizeCanvas();
 
-    function spawnParticles(x, y, color, count = 8) {
+    function spawnParticles(x, y, color, count = 8, upBias = 0) {
       for (let i = 0; i < count; i++) {
-        const ang = Math.random() * Math.PI * 2;
-        const spd = 45 + Math.random() * 115;
-        particles.push({ x, y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd - 18, life: 0.42 + Math.random() * 0.25, maxLife: 0.67, r: 2 + Math.random() * 2.4, color });
+        const ang = upBias > 0 ? (-Math.PI / 2 + (Math.random() - 0.5) * 1.15) : (Math.random() * Math.PI * 2);
+        const spd = upBias > 0 ? (65 + Math.random() * 145) : (45 + Math.random() * 115);
+        particles.push({
+          x, y,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd - (upBias > 0 ? upBias : 18),
+          life: 0.42 + Math.random() * 0.28,
+          maxLife: 0.70,
+          r: 1.8 + Math.random() * 2.4,
+          color
+        });
       }
-      if (particles.length > 90) particles = particles.slice(-90);
+      if (particles.length > 130) particles = particles.slice(-130);
     }
 
     function spawnFloatText(x, y, text, color, big = false) {
@@ -1151,31 +1606,36 @@
     }
 
     function spawnShockwave(x, y, color, count = 1) {
+      const { baseR } = getPlanetLayout();
       for (let i = 0; i < count; i++) {
-        shockwaves.push({ x, y, r: 42 + i * 10, maxR: 100 + i * 24, life: 0.48 + i * 0.12, maxLife: 0.48 + i * 0.12, color });
+        shockwaves.push({
+          x, y,
+          r: baseR * 0.72 + i * 10,
+          maxR: baseR * 1.55 + i * 28,
+          life: 0.50 + i * 0.14,
+          maxLife: 0.50 + i * 0.14,
+          color
+        });
       }
     }
 
     function spawnComet() {
       const fromLeft = Math.random() > 0.5;
-      comet = { x: fromLeft ? -24 : canvasW + 24, y: 36 + Math.random() * 68, vx: fromLeft ? 74 : -74, vy: (Math.random() - 0.45) * 13 };
+      comet = { x: fromLeft ? -24 : canvasW + 24, y: 36 + Math.random() * Math.min(82, canvasH * 0.26), vx: fromLeft ? 78 : -78, vy: (Math.random() - 0.45) * 13 };
       document.getElementById("comet-chip").classList.remove("hidden");
     }
 
     function fireAutoLaser() {
-      const planet = getActivePlanet();
       const isCrit = Math.random() < getCritChance();
       const gained = getTapValue(true) * (isCrit ? 5 : 1);
       addCredits(gained);
       if (isCrit) state.stats.crits += 1;
 
-      const cx = canvasW * 0.44;
-      const cy = canvasH * 0.56;
-      const baseR = Math.min(canvasW, canvasH) * 0.255;
-      const hitX = cx + baseR * 0.25;
-      const hitY = cy - baseR * 0.2;
+      const { cx, cy, baseR } = getPlanetLayout();
+      const hitX = cx + baseR * 0.28;
+      const hitY = cy - baseR * 0.22;
 
-      rockSquash = Math.min(0.16, rockSquash + (isCrit ? 0.13 : 0.085));
+      rockSquash = Math.min(0.14, rockSquash + (isCrit ? 0.11 : 0.075));
       laserTimer = isCrit ? 0.22 : 0.16;
       sfxTap(getComboMultiplier(), isCrit);
 
@@ -1190,7 +1650,7 @@
       const y = clientY - rect.top;
       const planet = getActivePlanet();
 
-      if (comet && Math.hypot(x - comet.x, y - comet.y) <= 38) {
+      if (comet && Math.hypot(x - comet.x, y - comet.y) <= 40) {
         const reward = Math.max(30, getTotalCps() * 10 + getTapValue(false) * 10) * getCometRewardMult();
         addCredits(reward);
         state.stats.cometsCaught += 1;
@@ -1215,13 +1675,14 @@
       comboEnergy = Math.min(100, comboEnergy + 13);
       if (combo > state.stats.bestCombo) state.stats.bestCombo = combo;
 
-      rockSquash = Math.min(0.16, rockSquash + (isCrit ? 0.13 : 0.085));
+      rockSquash = Math.min(0.14, rockSquash + (isCrit ? 0.11 : 0.075));
       laserTimer = isCrit ? 0.14 : 0.09;
       sfxTap(combo, isCrit);
 
+      const { cx, cy } = getPlanetLayout();
       spawnParticles(x, y, isCrit ? "#fb923c" : (combo >= 3 ? "#fde047" : planet.rim), isCrit ? 16 : (combo >= 3 ? 11 : 7));
       spawnFloatText(x, y, isCrit ? `CRIT +${formatNum(gained)}!` : `+${formatNum(gained)}`, isCrit ? "#fb923c" : (combo >= 3 ? "#fde047" : "#ffffff"), isCrit);
-      if (isCrit || combo >= 3) spawnShockwave(canvasW * 0.44, canvasH * 0.56, isCrit ? "#fb923c" : "#fde047", isCrit ? 2 : 1);
+      if (isCrit || combo >= 3) spawnShockwave(cx, cy, isCrit ? "#fb923c" : "#fde047", isCrit ? 2 : 1);
 
       if (state.stats.taps >= 4) document.getElementById("tap-hint").classList.add("hidden");
       updateHud();
@@ -1232,9 +1693,10 @@
       handleCanvasTap(e.clientX, e.clientY);
     });
 
-    function drawStation(sx, sy) {
+    function drawStation(sx, sy, scale) {
       ctx.save();
       ctx.translate(sx, sy + Math.sin(simTime * 1.4) * 2.5);
+      ctx.scale(scale, scale);
       if (overdriveTimer > 0) {
         const g = ctx.createRadialGradient(0, 0, 4, 0, 0, 40);
         g.addColorStop(0, "rgba(56, 189, 248, 0.38)");
@@ -1251,7 +1713,7 @@
       ctx.restore();
     }
 
-    function drawSmelterSatellite(sat, cx, cy, baseR) {
+    function drawSmelterSatellite(sat, cx, cy, baseR, scale) {
       const { x, y, i, front } = sat;
       const pulse = 0.5 + 0.5 * Math.sin(simTime * 3.4 + i * 1.9);
       const firing = Math.sin(simTime * 1.8 + i * 2.3) > 0.25;
@@ -1260,119 +1722,376 @@
       if (firing) {
         const dx = x - cx, dy = y - cy;
         const dist = Math.max(1, Math.hypot(dx, dy));
-        const hitX = cx + (dx / dist) * (baseR * 0.88);
-        const hitY = cy + (dy / dist) * (baseR * 0.88);
+        const hitX = cx + (dx / dist) * (baseR * 0.92);
+        const hitY = cy + (dy / dist) * (baseR * 0.92);
 
         ctx.save();
         ctx.lineCap = "round";
-        // Outer orange plasma glow
         ctx.strokeStyle = `rgba(249, 115, 22, ${(0.34 + pulse * 0.26).toFixed(2)})`;
-        ctx.lineWidth = 5.5 + pulse * 1.5;
-        ctx.beginPath();
-        ctx.moveTo(x, y);
-        ctx.lineTo(hitX, hitY);
-        ctx.stroke();
+        ctx.lineWidth = (5.5 + pulse * 1.5) * scale;
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(hitX, hitY); ctx.stroke();
 
-        // Bright white-gold inner core beam
         ctx.strokeStyle = `rgba(254, 249, 195, ${(0.78 + pulse * 0.2).toFixed(2)})`;
-        ctx.lineWidth = 2.0;
-        ctx.beginPath();
-        ctx.moveTo(x, y);
-        ctx.lineTo(hitX, hitY);
-        ctx.stroke();
+        ctx.lineWidth = 2.0 * scale;
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(hitX, hitY); ctx.stroke();
 
-        // Surface impact flare
-        const imp = ctx.createRadialGradient(hitX, hitY, 0.5, hitX, hitY, 9 + pulse * 3);
+        const imp = ctx.createRadialGradient(hitX, hitY, 0.5, hitX, hitY, (9 + pulse * 3) * scale);
         imp.addColorStop(0, "#fef9c3");
         imp.addColorStop(0.45, "rgba(249, 115, 22, 0.8)");
         imp.addColorStop(1, "rgba(249, 115, 22, 0)");
         ctx.fillStyle = imp;
-        ctx.beginPath(); ctx.arc(hitX, hitY, 9 + pulse * 3, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(hitX, hitY, (9 + pulse * 3) * scale, 0, Math.PI * 2); ctx.fill();
         ctx.restore();
       }
 
       ctx.save();
       ctx.translate(x, y);
-      const sc = front ? 1.0 : 0.82;
+      const sc = (front ? 1.0 : 0.82) * scale;
       ctx.scale(sc, sc);
       if (!front) ctx.globalAlpha = 0.78;
 
-      // Warm molten furnace aura
       const aura = ctx.createRadialGradient(0, 0, 2, 0, 0, 18);
       aura.addColorStop(0, `rgba(249, 115, 22, ${(0.38 + pulse * 0.25).toFixed(2)})`);
       aura.addColorStop(1, "rgba(249, 115, 22, 0)");
       ctx.fillStyle = aura;
       ctx.beginPath(); ctx.arc(0, 0, 18, 0, Math.PI * 2); ctx.fill();
 
-      // Twin solar wing arrays with cell divider lines
-      ctx.fillStyle = "#162d4c";
-      ctx.strokeStyle = "#7dd3fc";
-      ctx.lineWidth = 0.9;
+      ctx.fillStyle = "#162d4c"; ctx.strokeStyle = "#7dd3fc"; ctx.lineWidth = 0.9;
       ctx.fillRect(-19, -3, 10, 6); ctx.strokeRect(-19, -3, 10, 6);
       ctx.fillRect(9, -3, 10, 6); ctx.strokeRect(9, -3, 10, 6);
-      ctx.beginPath();
-      ctx.moveTo(-14, -3); ctx.lineTo(-14, 3);
-      ctx.moveTo(14, -3); ctx.lineTo(14, 3);
-      ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-14, -3); ctx.lineTo(-14, 3); ctx.moveTo(14, -3); ctx.lineTo(14, 3); ctx.stroke();
 
-      // Antenna mast & blinking amber telemetry beacon
       ctx.strokeStyle = "#cbd5e1"; ctx.lineWidth = 1.1;
       ctx.beginPath(); ctx.moveTo(0, -6); ctx.lineTo(0, -11); ctx.stroke();
       ctx.fillStyle = pulse > 0.6 ? "#fef08a" : "#f59e0b";
       ctx.beginPath(); ctx.arc(0, -11.5, 1.5, 0, Math.PI * 2); ctx.fill();
 
-      // Armored refinery chassis ring
-      ctx.fillStyle = "#334155";
-      ctx.strokeStyle = "#cbd5e1";
-      ctx.lineWidth = 1.4;
+      ctx.fillStyle = "#334155"; ctx.strokeStyle = "#cbd5e1"; ctx.lineWidth = 1.4;
       ctx.beginPath(); ctx.arc(0, 0, 7.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
 
-      // Glowing molten smelting core
       const coreGrad = ctx.createRadialGradient(0, 0, 0.5, 0, 0, 4.4);
       coreGrad.addColorStop(0, "#fef9c3");
       coreGrad.addColorStop(0.55, "#f97316");
       coreGrad.addColorStop(1, "#9a3412");
       ctx.fillStyle = coreGrad;
       ctx.beginPath(); ctx.arc(0, 0, 4.0 + pulse * 0.6, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+
+    function drawBoreShaftAndCore(planet, strata, baseR, depthFrac, isDrilling) {
+      const clampedDepth = Math.min(1.02, Math.max(0.14, depthFrac));
+      const tipY = -baseR + baseR * clampedDepth;
+      const shaftHalfW = Math.max(5.5, baseR * (isDrilling ? 0.115 : 0.095));
+      const coreVis = Math.max(0, Math.min(1, (clampedDepth - 0.50) / 0.45));
+
+      // Glowing inner planetary core revealed as you drill deeper
+      if (coreVis > 0.02 || isDrilling) {
+        const pulse = 0.5 + 0.5 * Math.sin(simTime * (isDrilling ? 12 : 3.2));
+        const coreR = baseR * (0.20 + coreVis * 0.17 + pulse * 0.025);
+        const cg = ctx.createRadialGradient(0, 0, 1, 0, 0, coreR * 1.9);
+        cg.addColorStop(0, strata.core);
+        cg.addColorStop(0.32, strata.coreMid);
+        cg.addColorStop(0.68, strata.deep + "88");
+        cg.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, coreVis * 0.92 + (isDrilling ? 0.35 : 0));
+        ctx.fillStyle = cg;
+        ctx.beginPath();
+        ctx.arc(0, 0, coreR * 1.9, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Exposed concentric cutaway strata aura directly along the drilled shaft
+      ctx.save();
+      const strataGlow = ctx.createLinearGradient(0, -baseR, 0, tipY + 14);
+      strataGlow.addColorStop(0, strata.crust + "dd");
+      strataGlow.addColorStop(0.38, strata.mantle + "ee");
+      strataGlow.addColorStop(0.75, strata.deep + "f5");
+      strataGlow.addColorStop(1, strata.core);
+
+      // Outer fractured rock collar around bore
+      ctx.fillStyle = strataGlow;
+      ctx.beginPath();
+      ctx.moveTo(-shaftHalfW * 1.75, -baseR - 2);
+      ctx.lineTo(shaftHalfW * 1.75, -baseR - 2);
+      ctx.lineTo(shaftHalfW * 1.38, tipY + shaftHalfW * 0.6);
+      ctx.arc(0, tipY + shaftHalfW * 0.45, shaftHalfW * 1.38, 0, Math.PI);
+      ctx.closePath();
+      ctx.fill();
+
+      // Recessed dark steel bore interior
+      ctx.fillStyle = "#0a0f1a";
+      ctx.beginPath();
+      ctx.moveTo(-shaftHalfW, -baseR - 2);
+      ctx.lineTo(shaftHalfW, -baseR - 2);
+      ctx.lineTo(shaftHalfW * 0.92, tipY + 2);
+      ctx.lineTo(0, tipY + shaftHalfW * 0.95);
+      ctx.lineTo(-shaftHalfW * 0.92, tipY + 2);
+      ctx.closePath();
+      ctx.fill();
+
+      // Shaft inner glowing edge highlight
+      ctx.strokeStyle = isDrilling ? "#fef08a" : strata.vein + "cc";
+      ctx.lineWidth = isDrilling ? 2.0 : 1.3;
+      ctx.beginPath();
+      ctx.moveTo(-shaftHalfW, -baseR);
+      ctx.lineTo(-shaftHalfW * 0.92, tipY + 2);
+      ctx.moveTo(shaftHalfW, -baseR);
+      ctx.lineTo(shaftHalfW * 0.92, tipY + 2);
+      ctx.stroke();
+
+      // Steel collar bracing rings along shaft depth
+      const collarStep = Math.max(11, baseR * 0.145);
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.55)";
+      ctx.lineWidth = 1.4;
+      for (let y = -baseR + collarStep; y < tipY - 6; y += collarStep) {
+        ctx.beginPath();
+        ctx.moveTo(-shaftHalfW + 1, y);
+        ctx.lineTo(shaftHalfW - 1, y);
+        ctx.stroke();
+      }
+
+      // Vertical glowing drill shaft pipe + rising ore energy pulses
+      ctx.strokeStyle = "#cbd5e1";
+      ctx.lineWidth = Math.max(2.6, shaftHalfW * 0.36);
+      ctx.beginPath();
+      ctx.moveTo(0, -baseR - 2);
+      ctx.lineTo(0, tipY - 2);
+      ctx.stroke();
+
+      const pulseCount = Math.max(1, Math.floor(clampedDepth * 4));
+      for (let p = 0; p < pulseCount; p++) {
+        const t = ((simTime * (isDrilling ? 2.6 : 0.85) + p / pulseCount) % 1);
+        const py = tipY - t * (tipY + baseR);
+        ctx.fillStyle = isDrilling ? "#fef08a" : strata.vein;
+        ctx.globalAlpha = 0.9 - t * 0.35;
+        ctx.beginPath();
+        ctx.arc(0, py, Math.max(2.0, shaftHalfW * 0.28), 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      // Radial fractures spreading from drill tip
+      if (clampedDepth >= 0.44 || isDrilling) {
+        const crackStrength = Math.min(1, (clampedDepth - 0.38) * 1.45 + (isDrilling ? 0.35 : 0));
+        ctx.strokeStyle = isDrilling ? "#fef08a" : strata.vein;
+        ctx.lineWidth = isDrilling ? 2.2 : 1.5;
+        ctx.globalAlpha = Math.max(0.2, crackStrength * (0.65 + 0.3 * Math.sin(simTime * (isDrilling ? 18 : 4))));
+        const reach = baseR * (0.20 + crackStrength * 0.34);
+        const dirs = [-2.4, -0.75, 0.45, 1.15, 2.0, 2.75];
+        dirs.forEach((ang, idx) => {
+          const r1 = reach * (0.45 + (idx % 2) * 0.16);
+          const r2 = reach * (0.85 + (idx % 3) * 0.14);
+          ctx.beginPath();
+          ctx.moveTo(0, tipY);
+          ctx.lineTo(Math.cos(ang) * r1, tipY + Math.sin(ang) * r1 * 0.82);
+          ctx.lineTo(Math.cos(ang + 0.22) * r2, tipY + Math.sin(ang + 0.22) * r2 * 0.82);
+          ctx.stroke();
+        });
+        ctx.globalAlpha = 1;
+      }
+
+      // Spinning helical auger drill head at bottom of shaft
+      const spinSpeed = isDrilling ? 38 : (state.rigs.drill > 0 ? 18 : 8);
+      const augerW = shaftHalfW * 0.82;
+      const augerH = Math.max(10, shaftHalfW * 1.55);
+      const vib = Math.sin(simTime * (isDrilling ? 55 : 22)) * (isDrilling ? 1.6 : 0.65);
+
+      const tipGlow = ctx.createRadialGradient(0, tipY + augerH * 0.5, 1, 0, tipY + augerH * 0.5, augerW * (isDrilling ? 3.2 : 1.9));
+      tipGlow.addColorStop(0, isDrilling ? "rgba(254, 249, 195, 0.95)" : strata.vein + "99");
+      tipGlow.addColorStop(0.5, isDrilling ? "rgba(249, 115, 22, 0.6)" : strata.vein + "33");
+      tipGlow.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = tipGlow;
+      ctx.beginPath();
+      ctx.arc(0, tipY + augerH * 0.5, augerW * (isDrilling ? 3.2 : 1.9), 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = isDrilling ? "#fef08a" : "#e2e8f0";
+      ctx.strokeStyle = isDrilling ? "#f97316" : "#475569";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(-augerW + vib, tipY - 3);
+      ctx.lineTo(augerW + vib, tipY - 3);
+      ctx.lineTo(vib, tipY + augerH);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Animated spiral thread lines on auger cone
+      const phase = (simTime * spinSpeed) % 4;
+      ctx.strokeStyle = isDrilling ? "#c2410c" : strata.vein;
+      ctx.lineWidth = 1.4;
+      for (let i = 0; i < 3; i++) {
+        const yOff = ((i * 4 + phase) / 12) * augerH;
+        const half = augerW * (1 - yOff / augerH);
+        if (half > 1) {
+          ctx.beginPath();
+          ctx.moveTo(-half + vib, tipY - 2 + yOff);
+          ctx.lineTo(half + vib, tipY + 0.5 + yOff);
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+    }
+
+    function drawSurfaceDerrick(planet, baseR, isDrilling) {
+      const hasHeavy = (state.rigs.drill || 0) > 0;
+      const sc = Math.max(0.85, baseR / 78);
+      const vib = isDrilling ? Math.sin(simTime * 50) * 1.4 : (hasHeavy ? Math.sin(simTime * 16) * 0.45 : 0);
+      const pulse = 0.5 + 0.5 * Math.sin(simTime * (isDrilling ? 16 : 4));
+
+      ctx.save();
+      ctx.translate(vib, -baseR + 1.5);
+      ctx.scale(sc, sc);
+
+      // Anchor collar seated into crust
+      ctx.fillStyle = "#334155";
+      ctx.strokeStyle = "#94a3b8";
+      ctx.lineWidth = 1;
+      ctx.fillRect(-10.5, -2.5, 21, 5.5);
+      ctx.strokeRect(-10.5, -2.5, 21, 5.5);
+
+      // Steel truss derrick legs
+      const h = hasHeavy || isDrilling ? 20 : 13;
+      ctx.strokeStyle = "#e2e8f0";
+      ctx.lineWidth = 1.9;
+      ctx.beginPath();
+      ctx.moveTo(-8, -2); ctx.lineTo(-3.2, -h);
+      ctx.moveTo(8, -2);  ctx.lineTo(3.2, -h);
+      ctx.moveTo(-6, -2 - h * 0.4); ctx.lineTo(6, -2 - h * 0.4);
+      ctx.moveTo(-6.2, -2); ctx.lineTo(4.2, -2 - h * 0.55);
+      ctx.moveTo(6.2, -2);  ctx.lineTo(-4.2, -2 - h * 0.55);
+      ctx.stroke();
+
+      // Core cap housing
+      ctx.fillStyle = isDrilling ? "#fde047" : "#475569";
+      ctx.strokeStyle = isDrilling ? "#f97316" : planet.rim;
+      ctx.lineWidth = 1.2;
+      ctx.fillRect(-5.2, -h - 3.5, 10.4, 5.5);
+      ctx.strokeRect(-5.2, -h - 3.5, 10.4, 5.5);
+
+      // Top warning beacon
+      ctx.fillStyle = isDrilling ? "#ffffff" : (pulse > 0.5 ? planet.rim : "#f59e0b");
+      ctx.beginPath();
+      ctx.arc(0, -h - 5.5, isDrilling ? 2.8 : 2.1, 0, Math.PI * 2);
+      ctx.fill();
 
       ctx.restore();
     }
 
     function drawScene(dt) {
-      const planet = getActivePlanet();
-      const cx = canvasW * 0.44, cy = canvasH * 0.56;
-      const baseR = Math.min(canvasW, canvasH) * 0.255;
-      const surgeOn = planet.hasVent && isVulcanisSurge();
+      let planet = getActivePlanet();
+      let isDrilling = false;
+      let zoomMult = 1.0;
+      let shakeX = 0, shakeY = 0;
 
-      const bg = ctx.createLinearGradient(0, 0, 0, canvasH);
-      bg.addColorStop(0, planet.bgTop); bg.addColorStop(1, planet.bgBot);
-      ctx.fillStyle = bg; ctx.fillRect(0, 0, canvasW, canvasH);
+      if (drillAnim) {
+        isDrilling = true;
+        if (drillAnim.planetOverride) planet = drillAnim.planetOverride;
+        drillAnim.elapsed += dt;
+        const u = Math.min(1, drillAnim.elapsed / drillAnim.duration);
+        const layoutNow = getPlanetLayout(planet);
 
-      const halo = ctx.createRadialGradient(cx, cy, baseR * 0.5, cx, cy, baseR * 2.15);
-      halo.addColorStop(0, (surgeOn ? "#f97316" : planet.vein) + (surgeOn ? "55" : "2e"));
-      halo.addColorStop(1, "rgba(0,0,0,0)");
-      ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(cx, cy, baseR * 2.15, 0, Math.PI * 2); ctx.fill();
+        // Cinematic subtle zoom & shake during plunge
+        zoomMult = 1 + Math.sin(u * Math.PI) * 0.068;
+        const shakeAmp = u < 0.14 ? 2.0 : (u < 0.84 ? 3.8 : 1.4);
+        shakeX = (Math.random() - 0.5) * shakeAmp * 2;
+        shakeY = (Math.random() - 0.5) * shakeAmp * 2;
 
-      for (const s of stars) {
-        const alpha = 0.35 + 0.55 * (0.5 + 0.5 * Math.sin(simTime * 1.8 + s.phase));
-        ctx.fillStyle = `rgba(226,232,240,${alpha.toFixed(2)})`;
-        ctx.beginPath(); ctx.arc(s.x * canvasW, s.y * canvasH, s.r, 0, Math.PI * 2); ctx.fill();
-      }
+        // Continuous rock & molten spark fountain shooting up out of the bore mouth
+        drillAnim.sparkTick += dt;
+        if (drillAnim.sparkTick >= 0.045) {
+          drillAnim.sparkTick = 0;
+          const strata = PLANET_STRATA[planet.id] || PLANET_STRATA.kepler9;
+          const mouthX = layoutNow.cx;
+          const mouthY = layoutNow.cy - layoutNow.baseR * zoomMult;
+          spawnParticles(mouthX, mouthY, u > 0.5 ? "#fef08a" : strata.vein, 3, 28);
+          if (Math.random() > 0.45) {
+            spawnParticles(mouthX, mouthY, "#cbd5e1", 2, 16);
+          }
+        }
 
-      if (planet.hasSnow) {
-        ctx.fillStyle = "rgba(186, 230, 253, 0.48)";
-        for (const f of snowFlakes) {
-          ctx.beginPath(); ctx.arc((f.x * canvasW + simTime * f.s * 0.35) % canvasW, (f.y * canvasH + simTime * f.s) % canvasH, f.r, 0, Math.PI * 2); ctx.fill();
+        // Mid-plunge strata breakthrough shockwave
+        if (!drillAnim.midShockFired && u >= 0.52) {
+          drillAnim.midShockFired = true;
+          sfxTap(4, true);
+          spawnShockwave(layoutNow.cx, layoutNow.cy, planet.vein, 2);
+        }
+        // Impact shockwave when reaching target layer
+        if (!drillAnim.endShockFired && u >= 0.82) {
+          drillAnim.endShockFired = true;
+          sfxMilestone();
+          spawnShockwave(layoutNow.cx, layoutNow.cy, "#fef08a", 3);
+        }
+
+        if (drillAnim.elapsed >= drillAnim.duration) {
+          const done = drillAnim;
+          drillAnim = null;
+          const bannerEl = document.getElementById("drill-banner");
+          if (bannerEl) bannerEl.classList.add("hidden");
+          if (done.flashOnEnd) warpFlash = 1;
+          if (done.onDone) done.onDone();
+          updateHud();
         }
       }
 
-      const stX = canvasW * 0.82, stY = canvasH * 0.25;
-      drawStation(stX, stY);
+      const layout = getPlanetLayout(planet);
+      const cx = layout.cx + shakeX;
+      const cy = layout.cy + shakeY;
+      const baseR = layout.baseR * zoomMult;
+      const scale = Math.max(0.78, Math.min(1.28, layout.baseR / 78));
+      const { stX, stY } = layout;
+      const strata = PLANET_STRATA[planet.id] || PLANET_STRATA.kepler9;
+      const surgeOn = planet.hasVent && isVulcanisSurge();
+      const depthFrac = getCurrentDepthFraction();
 
+      // Deep space gradient background
+      const bg = ctx.createLinearGradient(0, 0, 0, canvasH);
+      bg.addColorStop(0, planet.bgTop);
+      bg.addColorStop(1, planet.bgBot);
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, canvasW, canvasH);
+
+      // Twinkling colored starfield
+      for (const s of stars) {
+        const alpha = 0.30 + 0.62 * (0.5 + 0.5 * Math.sin(simTime * 1.8 + s.phase));
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = s.tint;
+        ctx.beginPath();
+        ctx.arc(s.x * canvasW, s.y * canvasH, s.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      // Soft planetary atmospheric nebula halo
+      const halo = ctx.createRadialGradient(cx, cy, baseR * 0.65, cx, cy, baseR * 2.05);
+      halo.addColorStop(0, (surgeOn || isDrilling ? "#f97316" : planet.vein) + (surgeOn || isDrilling ? "66" : "33"));
+      halo.addColorStop(0.55, planet.rim + "14");
+      halo.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = halo;
+      ctx.beginPath();
+      ctx.arc(cx, cy, baseR * 2.05, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (planet.hasSnow) {
+        ctx.fillStyle = "rgba(186, 230, 253, 0.45)";
+        for (const f of snowFlakes) {
+          ctx.beginPath();
+          ctx.arc((f.x * canvasW + simTime * f.s * 0.35) % canvasW, (f.y * canvasH + simTime * f.s) % canvasH, f.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      drawStation(stX, stY, scale * 0.92);
+
+      // Orbital Smelter refinery satellites (back half behind planet)
       const smelterVis = Math.min(4, state.rigs.smelter || 0);
       const smelterSats = [];
       if (smelterVis > 0) {
-        const sRx = baseR + 48, sRy = baseR * 0.55 + 22, sTilt = 0.16;
+        const sRx = baseR * 1.38 + 10;
+        const sRy = baseR * 0.56 + 14;
+        const sTilt = 0.16;
         ctx.save();
         ctx.strokeStyle = "rgba(251, 146, 60, 0.24)";
         ctx.lineWidth = 1.2;
@@ -1395,120 +2114,222 @@
             front: Math.sin(ang) >= 0
           });
         }
-        // Draw back-half satellites behind the planet
         for (const sat of smelterSats) {
-          if (!sat.front) drawSmelterSatellite(sat, cx, cy, baseR);
+          if (!sat.front) drawSmelterSatellite(sat, cx, cy, baseR, scale * 0.92);
         }
       }
 
+      // Scout drone dashed orbit track
       const droneVis = Math.min(6, state.rigs.drone || 0);
+      const dRx = baseR * 1.22 + 8;
+      const dRy = baseR * 0.72 + 12;
       if (droneVis > 0) {
-        ctx.strokeStyle = "rgba(148, 163, 184, 0.14)"; ctx.lineWidth = 1; ctx.setLineDash([4, 6]);
-        ctx.beginPath(); ctx.ellipse(cx, cy, baseR + 28, baseR * 0.72 + 18, -0.18, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+        ctx.strokeStyle = "rgba(148, 163, 184, 0.15)";
+        ctx.lineWidth = 1;
+        ctx.setLineDash([4, 6]);
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, dRx, dRy, -0.18, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
       }
 
+      // Hauler shuttles ferrying ore to station
       const shuttleVis = Math.min(4, state.rigs.shuttle || 0);
       for (let i = 0; i < shuttleVis; i++) {
         const t = (simTime * 0.42 + i / shuttleVis) % 1;
         const going = t < 0.5, u = going ? t * 2 : (1 - t) * 2;
         ctx.fillStyle = going ? planet.rim : "#e2e8f0";
-        ctx.beginPath(); ctx.arc(cx + (stX - cx) * u + Math.sin(u * Math.PI) * (going ? -18 : 18), cy + (stY - cy) * u + Math.sin(u * Math.PI) * (going ? -16 : 10), 3.6, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath();
+        ctx.arc(
+          cx + (stX - cx) * u + Math.sin(u * Math.PI) * (going ? -18 : 18),
+          cy + (stY - cy) * u + Math.sin(u * Math.PI) * (going ? -16 : 10),
+          3.4 * scale, 0, Math.PI * 2
+        );
+        ctx.fill();
       }
 
+      // Aurelia rings — back half behind planet (multi-band + Cassini gap)
       if (planet.hasRings) {
         ctx.save(); ctx.translate(cx, cy); ctx.rotate(-0.22);
-        ctx.strokeStyle = "rgba(253, 224, 71, 0.35)"; ctx.lineWidth = 10;
+        ctx.strokeStyle = "rgba(253, 224, 71, 0.22)"; ctx.lineWidth = baseR * 0.16;
+        ctx.beginPath(); ctx.ellipse(0, 0, baseR * 1.46, baseR * 0.36, 0, Math.PI, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = "rgba(52, 211, 153, 0.28)"; ctx.lineWidth = baseR * 0.045;
+        ctx.beginPath(); ctx.ellipse(0, 0, baseR * 1.64, baseR * 0.40, 0, Math.PI, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = "rgba(254, 243, 199, 0.20)"; ctx.lineWidth = baseR * 0.025;
         ctx.beginPath(); ctx.ellipse(0, 0, baseR * 1.72, baseR * 0.42, 0, Math.PI, Math.PI * 2); ctx.stroke();
-        ctx.strokeStyle = "rgba(52, 211, 153, 0.32)"; ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.ellipse(0, 0, baseR * 1.92, baseR * 0.48, 0, Math.PI, Math.PI * 2); ctx.stroke();
         ctx.restore();
       }
 
+      // Expanding shockwaves
       for (let i = shockwaves.length - 1; i >= 0; i--) {
         const w = shockwaves[i]; w.life -= dt;
         if (w.life <= 0) { shockwaves.splice(i, 1); continue; }
         const p = 1 - w.life / w.maxLife;
-        ctx.strokeStyle = w.color; ctx.globalAlpha = (1 - p) * 0.65; ctx.lineWidth = 2.5 * (1 - p) + 0.5;
-        ctx.beginPath(); ctx.arc(w.x, w.y, w.r + (w.maxR - w.r) * p, 0, Math.PI * 2); ctx.stroke(); ctx.globalAlpha = 1;
-      }
-
-      rockSquash = Math.max(0, rockSquash - dt * 0.65); rockAngle += dt * 0.14;
-      ctx.save(); ctx.translate(cx, cy); ctx.scale(1 + rockSquash, 1 - rockSquash * 0.7);
-      const bodyGrad = ctx.createRadialGradient(-baseR * 0.3, -baseR * 0.35, baseR * 0.15, 0, 0, baseR);
-      bodyGrad.addColorStop(0, planet.bodyTop); bodyGrad.addColorStop(1, planet.bodyBot);
-      ctx.fillStyle = bodyGrad; ctx.beginPath(); ctx.arc(0, 0, baseR, 0, Math.PI * 2); ctx.fill();
-
-      ctx.save(); ctx.beginPath(); ctx.arc(0, 0, baseR, 0, Math.PI * 2); ctx.clip();
-      if (planet.hasRings) {
-        ctx.fillStyle = "rgba(255,255,255,0.12)"; ctx.fillRect(-baseR, -baseR * 0.45, baseR * 2, baseR * 0.18);
-        ctx.fillStyle = "rgba(52,211,153,0.16)"; ctx.fillRect(-baseR, baseR * 0.05, baseR * 2, baseR * 0.2);
-        ctx.fillStyle = "rgba(255,255,255,0.09)"; ctx.fillRect(-baseR, baseR * 0.42, baseR * 2, baseR * 0.14);
-      } else {
-        ctx.rotate(rockAngle);
-        for (const c of craters) {
-          ctx.fillStyle = "rgba(0,0,0,0.22)"; ctx.beginPath(); ctx.arc(Math.cos(c.a) * baseR * c.d, Math.sin(c.a) * baseR * c.d, baseR * c.r, 0, Math.PI * 2); ctx.fill();
-          ctx.strokeStyle = "rgba(255,255,255,0.08)"; ctx.lineWidth = 1; ctx.stroke();
-        }
-        ctx.strokeStyle = surgeOn ? "#fde047" : planet.vein; ctx.lineWidth = surgeOn ? 3.8 : 3;
-        ctx.globalAlpha = surgeOn ? 1 : 0.72 + 0.28 * Math.sin(simTime * 3.2);
-        ctx.beginPath();
-        ctx.moveTo(-baseR * 0.55, -baseR * 0.18); ctx.lineTo(-baseR * 0.15, -baseR * 0.04); ctx.lineTo(baseR * 0.22, -baseR * 0.32);
-        ctx.moveTo(-baseR * 0.15, -baseR * 0.04); ctx.lineTo(baseR * 0.18, baseR * 0.36); ctx.lineTo(baseR * 0.5, baseR * 0.28);
-        ctx.stroke();
-        ctx.fillStyle = surgeOn ? "#fef08a" : planet.rim;
-        [[-0.15, -0.04], [0.22, -0.32], [0.18, 0.36]].forEach(([nx, ny]) => { ctx.beginPath(); ctx.arc(nx * baseR, ny * baseR, 3.8, 0, Math.PI * 2); ctx.fill(); });
+        ctx.strokeStyle = w.color;
+        ctx.globalAlpha = (1 - p) * 0.65;
+        ctx.lineWidth = 2.6 * (1 - p) + 0.5;
+        ctx.beginPath(); ctx.arc(w.x, w.y, w.r + (w.maxR - w.r) * p, 0, Math.PI * 2); ctx.stroke();
         ctx.globalAlpha = 1;
       }
-      ctx.restore();
 
-      ctx.strokeStyle = surgeOn || getComboMultiplier() >= 3 ? "#fde047" : planet.rim + "aa";
-      ctx.lineWidth = surgeOn || getComboMultiplier() >= 3 ? 2.8 : 1.6;
+      // === DETAILED PLANET BODY ===
+      rockSquash = Math.max(0, rockSquash - dt * 0.68);
+      rockAngle += dt * (isDrilling ? 0.36 : 0.12);
+
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.scale(1 + rockSquash, 1 - rockSquash * 0.68);
+
+      // Base spherical shading
+      const bodyGrad = ctx.createRadialGradient(-baseR * 0.34, -baseR * 0.36, baseR * 0.10, 0, 0, baseR);
+      bodyGrad.addColorStop(0, planet.bodyTop);
+      bodyGrad.addColorStop(0.65, planet.bodyBot);
+      bodyGrad.addColorStop(1, "#090d16");
+      ctx.fillStyle = bodyGrad;
+      ctx.beginPath(); ctx.arc(0, 0, baseR, 0, Math.PI * 2); ctx.fill();
+
+      ctx.save();
+      ctx.beginPath(); ctx.arc(0, 0, baseR, 0, Math.PI * 2); ctx.clip();
+
+      // Seamless rotating procedural surface texture
+      const tex = getPlanetTexture(planet);
+      const texScale = (baseR * 2) / tex.height;
+      const drawW = tex.width * texScale;
+      const drawH = baseR * 2;
+      const scroll = ((rockAngle * 42) % drawW + drawW) % drawW;
+      ctx.globalAlpha = 0.88;
+      ctx.drawImage(tex, -baseR - scroll, -baseR, drawW, drawH);
+      ctx.drawImage(tex, -baseR - scroll + drawW, -baseR, drawW, drawH);
+      if (-baseR - scroll + drawW * 2 < baseR) {
+        ctx.drawImage(tex, -baseR - scroll + drawW * 2, -baseR, drawW, drawH);
+      }
+      ctx.globalAlpha = 1;
+
+      // Subtle drifting atmospheric cloud wisps for parallax depth
+      ctx.fillStyle = strata.cloud;
+      for (let i = 0; i < 4; i++) {
+        const wispX = (((simTime * (8 + i * 2.4) + i * baseR * 1.1) % (baseR * 3.2)) - baseR * 1.6);
+        const wispY = (i - 1.5) * baseR * 0.42;
+        ctx.beginPath();
+        ctx.ellipse(wispX, wispY, baseR * (0.42 + (i % 2) * 0.14), baseR * 0.085, -0.05, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Live pulsing Vulcanis magma surge glow
+      if (surgeOn) {
+        const sg = ctx.createRadialGradient(0, 0, baseR * 0.2, 0, 0, baseR);
+        sg.addColorStop(0, "rgba(253, 224, 71, 0.28)");
+        sg.addColorStop(1, "rgba(249, 115, 22, 0.34)");
+        ctx.fillStyle = sg;
+        ctx.fillRect(-baseR, -baseR, baseR * 2, baseR * 2);
+      }
+
+      // Spherical day/night terminator shadow (gives true 3D planet depth)
+      const shadow = ctx.createRadialGradient(-baseR * 0.42, -baseR * 0.38, baseR * 0.15, baseR * 0.20, baseR * 0.22, baseR * 1.32);
+      shadow.addColorStop(0, "rgba(255, 255, 255, 0.14)");
+      shadow.addColorStop(0.50, "rgba(0, 0, 0, 0)");
+      shadow.addColorStop(0.78, "rgba(2, 6, 16, 0.46)");
+      shadow.addColorStop(1, "rgba(2, 6, 16, 0.78)");
+      ctx.fillStyle = shadow;
+      ctx.beginPath(); ctx.arc(0, 0, baseR, 0, Math.PI * 2); ctx.fill();
+
+      // Tiny colony outpost lights glowing on surface as player expands
+      const ownedTypes = Object.values(state.rigs).filter((v) => v > 0).length;
+      const lightCount = Math.min(OUTPOST_LIGHTS.length, ownedTypes + (state.stage - 1));
+      for (let i = 0; i < lightCount; i++) {
+        const lt = OUTPOST_LIGHTS[i];
+        const lx = Math.cos(lt.a + rockAngle * 0.15) * baseR * lt.d;
+        const ly = Math.sin(lt.a + rockAngle * 0.15) * baseR * lt.d;
+        const blink = 0.45 + 0.55 * Math.sin(simTime * 2.5 + i * 2.1);
+        ctx.fillStyle = i % 2 === 0 ? `rgba(254, 240, 138, ${blink.toFixed(2)})` : `rgba(125, 211, 252, ${blink.toFixed(2)})`;
+        ctx.beginPath(); ctx.arc(lx, ly, 1.9 * scale, 0, Math.PI * 2); ctx.fill();
+      }
+
+      // === PERSISTENT STAGE CUTAWAY BORE SHAFT & INNER CORE ===
+      drawBoreShaftAndCore(planet, strata, baseR, depthFrac, isDrilling);
+
+      // Subtle inner Fresnel sunlit rim highlight (upper-left arc)
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.30)";
+      ctx.lineWidth = Math.max(2, baseR * 0.032);
+      ctx.beginPath();
+      ctx.arc(0, 0, baseR - 1, Math.PI * 0.85, Math.PI * 1.62);
+      ctx.stroke();
+
+      ctx.restore(); // end sphere clip
+
+      // Crisp planetary atmospheric rim stroke
+      ctx.strokeStyle = (surgeOn || isDrilling || getComboMultiplier() >= 3) ? "#fde047" : planet.rim + "aa";
+      ctx.lineWidth = (surgeOn || isDrilling || getComboMultiplier() >= 3) ? 2.8 : 1.7;
       ctx.beginPath(); ctx.arc(0, 0, baseR, 0, Math.PI * 2); ctx.stroke();
 
-      if ((state.rigs.drill || 0) > 0) {
-        ctx.save(); ctx.rotate(-0.6); const b = Math.sin(simTime * 16) * 1.4;
-        ctx.fillStyle = "#e2e8f0"; ctx.fillRect(-5, -baseR - 10 + b, 10, 12);
-        ctx.fillStyle = planet.vein; ctx.beginPath(); ctx.moveTo(-4, -baseR + 2 + b); ctx.lineTo(4, -baseR + 2 + b); ctx.lineTo(0, -baseR + 9 + b); ctx.closePath(); ctx.fill();
-        ctx.restore();
-      }
-      ctx.restore();
+      // Top surface drilling derrick connected cleanly to the bore shaft
+      drawSurfaceDerrick(planet, baseR, isDrilling);
 
+      ctx.restore(); // end planet squash/translate
+
+      // Aurelia rings — front half in front of planet (detailed multi-band)
       if (planet.hasRings) {
         ctx.save(); ctx.translate(cx, cy); ctx.rotate(-0.22);
-        ctx.strokeStyle = "rgba(253, 224, 71, 0.62)"; ctx.lineWidth = 9;
+        ctx.strokeStyle = "rgba(253, 224, 71, 0.56)"; ctx.lineWidth = baseR * 0.14;
+        ctx.beginPath(); ctx.ellipse(0, 0, baseR * 1.46, baseR * 0.36, 0, 0, Math.PI); ctx.stroke();
+        ctx.strokeStyle = "rgba(180, 120, 48, 0.32)"; ctx.lineWidth = baseR * 0.035;
+        ctx.beginPath(); ctx.ellipse(0, 0, baseR * 1.54, baseR * 0.38, 0, 0, Math.PI); ctx.stroke();
+        ctx.strokeStyle = "rgba(52, 211, 153, 0.58)"; ctx.lineWidth = baseR * 0.042;
+        ctx.beginPath(); ctx.ellipse(0, 0, baseR * 1.64, baseR * 0.40, 0, 0, Math.PI); ctx.stroke();
+        ctx.strokeStyle = "rgba(254, 243, 199, 0.42)"; ctx.lineWidth = baseR * 0.022;
         ctx.beginPath(); ctx.ellipse(0, 0, baseR * 1.72, baseR * 0.42, 0, 0, Math.PI); ctx.stroke();
-        ctx.strokeStyle = "rgba(52, 211, 153, 0.55)"; ctx.lineWidth = 2.5;
-        ctx.beginPath(); ctx.ellipse(0, 0, baseR * 1.92, baseR * 0.48, 0, 0, Math.PI); ctx.stroke();
         ctx.restore();
       }
 
+      // Scout drones orbiting & firing extraction beams
       for (let i = 0; i < droneVis; i++) {
         const ang = simTime * (0.95 + i * 0.08) + (i * Math.PI * 2) / droneVis;
-        const dx = cx + Math.cos(ang) * (baseR + 28), dy = cy + Math.sin(ang) * (baseR * 0.72 + 18);
+        const dx = cx + Math.cos(ang) * dRx;
+        const dy = cy + Math.sin(ang) * dRy;
         if (Math.sin(simTime * 4 + i * 1.7) > 0.45) {
-          ctx.strokeStyle = planet.rim + "88"; ctx.lineWidth = 1.4;
-          ctx.beginPath(); ctx.moveTo(dx, dy); ctx.lineTo(cx + Math.cos(ang) * baseR * 0.86, cy + Math.sin(ang) * baseR * 0.86); ctx.stroke();
+          ctx.strokeStyle = planet.rim + "90";
+          ctx.lineWidth = 1.4 * scale;
+          ctx.beginPath();
+          ctx.moveTo(dx, dy);
+          ctx.lineTo(cx + Math.cos(ang) * baseR * 0.88, cy + Math.sin(ang) * baseR * 0.88);
+          ctx.stroke();
         }
-        ctx.fillStyle = "#e2e8f0"; ctx.beginPath(); ctx.arc(dx, dy, 4, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = "#38bdf8"; ctx.beginPath(); ctx.arc(dx, dy, 1.8, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#e2e8f0";
+        ctx.beginPath(); ctx.arc(dx, dy, 4 * scale, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#38bdf8";
+        ctx.beginPath(); ctx.arc(dx, dy, 1.8 * scale, 0, Math.PI * 2); ctx.fill();
       }
 
-      // Draw front-half Orbital Smelter satellites in front of the planet
+      // Front-half Orbital Smelter satellites
       for (const sat of smelterSats) {
-        if (sat.front) drawSmelterSatellite(sat, cx, cy, baseR);
+        if (sat.front) drawSmelterSatellite(sat, cx, cy, baseR, scale * 0.92);
       }
 
+      // Base station auto-laser beam
       if (laserTimer > 0) {
         laserTimer -= dt;
-        ctx.strokeStyle = "rgba(253, 224, 71, 0.75)"; ctx.lineWidth = 2.5;
-        ctx.beginPath(); ctx.moveTo(stX - 6, stY + 8); ctx.lineTo(cx + baseR * 0.25, cy - baseR * 0.2); ctx.stroke();
+        ctx.save();
+        ctx.lineCap = "round";
+        ctx.strokeStyle = "rgba(253, 224, 71, 0.45)"; ctx.lineWidth = 6 * scale;
+        ctx.beginPath(); ctx.moveTo(stX - 6, stY + 8); ctx.lineTo(cx + baseR * 0.28, cy - baseR * 0.22); ctx.stroke();
+        ctx.strokeStyle = "rgba(254, 249, 195, 0.95)"; ctx.lineWidth = 2.2 * scale;
+        ctx.beginPath(); ctx.moveTo(stX - 6, stY + 8); ctx.lineTo(cx + baseR * 0.28, cy - baseR * 0.22); ctx.stroke();
+        ctx.restore();
       }
 
+      // Quantum Rig energy containment ring
       if ((state.rigs.quantum || 0) > 0) {
-        ctx.save(); ctx.translate(cx, cy); ctx.strokeStyle = "rgba(56, 189, 248, 0.34)"; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.ellipse(0, 0, baseR + 39, baseR * 0.42, Math.sin(simTime * 0.5) * 0.15, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.strokeStyle = "rgba(56, 189, 248, 0.36)";
+        ctx.lineWidth = 2.2 * scale;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, baseR * 1.32 + 8, baseR * 0.44, Math.sin(simTime * 0.5) * 0.16, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
       }
 
+      // Supply Comet
       if (comet) {
         comet.x += comet.vx * dt; comet.y += comet.vy * dt;
         const tailDir = comet.vx > 0 ? -1 : 1;
@@ -1548,8 +2369,8 @@
       ctx.globalAlpha = 1;
 
       if (warpFlash > 0) {
-        warpFlash = Math.max(0, warpFlash - dt * 3.2);
-        ctx.fillStyle = `rgba(255,255,255,${(warpFlash * 0.45).toFixed(2)})`;
+        warpFlash = Math.max(0, warpFlash - dt * 3.0);
+        ctx.fillStyle = `rgba(255,255,255,${(warpFlash * 0.55).toFixed(2)})`;
         ctx.fillRect(0, 0, canvasW, canvasH);
       }
     }
@@ -1620,6 +2441,12 @@
       const laserChip = document.getElementById("laser-chip");
       if (laserChip) laserChip.textContent = `🔦 ${Math.max(0, autoLaserTimer).toFixed(1)}s`;
 
+      const depthChip = document.getElementById("depth-chip");
+      if (depthChip) {
+        depthChip.textContent = getDepthLabel(state.stage);
+        depthChip.style.borderColor = drillAnim ? "#fde047" : "rgba(255, 255, 255, 0.15)";
+      }
+
       const twistChip = document.getElementById("twist-chip");
       if (planet.hasVent) {
         if (surgeOn) {
@@ -1661,10 +2488,22 @@
 
       document.getElementById("sound-btn").textContent = state.sound ? "🔊" : "🔇";
 
+      const canRig = RIGS.some((r) => getBulkBuyInfo(r).canAfford);
       const canTech = UPGRADES.some((u) => !state.upgrades[u.id] && state.credits >= getUpgradeCost(u));
       const canSkill = SKILL_NODES.some((n) => !n.free && isSkillUnlocked(n) && !hasSkill(n.id) && state.skillPoints >= n.cost);
       document.getElementById("tech-dot").classList.toggle("hidden", !canTech);
       document.getElementById("skills-dot").classList.toggle("hidden", !canSkill);
+
+      const pTitle = document.getElementById("panel-toggle-title");
+      const pDot = document.getElementById("panel-ready-dot");
+      if (pTitle) {
+        pTitle.textContent = activeTab === "mine" ? "Mine Upgrades" : (activeTab === "tech" ? "Tech Lab" : "Skill Tree");
+      }
+      if (pDot) {
+        const showDot = isPanelMinimized() && (canRig || canTech || canSkill);
+        pDot.classList.toggle("hidden", !showDot);
+        pDot.style.background = canSkill ? "var(--success)" : "var(--primary)";
+      }
 
       document.querySelectorAll(".buy-mode").forEach((btn) => {
         const active = btn.dataset.buy === state.buyMode;
@@ -2014,9 +2853,35 @@
         state.buyMode = btn.dataset.buy; sfxTap(1); updateHud(); renderTabContent();
       });
     });
+    function setPanelMinimized(minimized, persist = true) {
+      const appEl = document.getElementById("app");
+      const btn = document.getElementById("panel-toggle-btn");
+      const pill = document.getElementById("panel-toggle-pill");
+      if (!appEl) return;
+      appEl.classList.toggle("panel-minimized", !!minimized);
+      if (btn) btn.setAttribute("aria-expanded", minimized ? "false" : "true");
+      if (pill) pill.textContent = minimized ? "Expand ⌃" : "Minimize ⌄";
+      if (persist) {
+        try { localStorage.setItem(PANEL_MIN_KEY, minimized ? "1" : "0"); } catch {}
+      }
+      requestAnimationFrame(() => resizeCanvas());
+      updateHud();
+    }
+
+    document.getElementById("panel-toggle-btn").addEventListener("click", () => {
+      sfxTap(1);
+      setPanelMinimized(!isPanelMinimized());
+    });
+
+    try {
+      if (localStorage.getItem(PANEL_MIN_KEY) === "1") setPanelMinimized(true, false);
+    } catch {}
+
     document.querySelectorAll(".nav-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
-        activeTab = btn.dataset.tab; updateHud(); renderTabContent();
+        activeTab = btn.dataset.tab;
+        if (isPanelMinimized()) setPanelMinimized(false);
+        updateHud(); renderTabContent();
       });
     });
 
@@ -2308,8 +3173,9 @@
           ringPulseTimer = 12;
           const burst = Math.max(250, cps * 3 + getTapValue(false) * 4);
           addCredits(burst);
-          spawnShockwave(canvasW * 0.44, canvasH * 0.56, "#6ee7b7", 2);
-          spawnFloatText(canvasW * 0.44, canvasH * 0.34, `RING +${formatNum(burst)}`, "#6ee7b7", true);
+          const l = getPlanetLayout();
+          spawnShockwave(l.cx, l.cy, "#6ee7b7", 2);
+          spawnFloatText(l.cx, l.cy - l.baseR * 0.85, `RING +${formatNum(burst)}`, "#6ee7b7", true);
           sfxComet();
         }
       }
