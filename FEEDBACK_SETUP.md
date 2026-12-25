@@ -1,21 +1,20 @@
-# Google Sheets Feedback Setup (Auto-Created & Private)
+# Feedback Collection Setup (Google Forms)
 
-You do **not** need to create a Google Sheet manually. The Apps Script automatically creates a private spreadsheet named **`Game Feedback`** owned by your Google account and saves its ID in **Script Properties** so every future submission reuses the exact same sheet.
+The in-game `💬` feedback bubble is connected directly to your **Game feedback** Google Form:
 
-## Update & Redeploy Steps
-1. Open your existing Google Apps Script project at https://script.google.com.
-2. Replace the entire code with [`google-apps-script/Code.gs`](./google-apps-script/Code.gs) and click **Save** (`Ctrl+S` / `Cmd+S`).
-3. To create the sheet immediately and get its URL:
-   - In the function dropdown at the top, select **`setupFeedbackSheet`**.
-   - Click **Run** and approve the Google Sheets permission prompt if asked.
-   - Check the **Execution log** below — it prints:
-     `Game Feedback Spreadsheet URL: https://docs.google.com/spreadsheets/d/...`
-   - You can also open it anytime from https://sheets.google.com or https://drive.google.com (it is named **Game Feedback** and stays **Restricted — only you can access**).
-4. **Update your existing deployment** (keeps the exact same `/exec` URL already wired into the game!):
-   - Click **Deploy → Manage deployments**.
-   - Click the **Edit** pencil icon on your Web app deployment.
-   - Change **Version** to **New version**.
-   - Confirm **Execute as: Me** and **Who has access: Anyone**.
-   - Click **Deploy**.
+- **Form response endpoint:** configured in `FEEDBACK_ENDPOINT` inside `index.html`
+- **Field mappings:**
+  - `username` → `entry.627531128` (optional — defaults to `Anonymous`)
+  - `Feedback` → `entry.1919643476` (includes `[vX.X.X · Planet Stage X]` context)
+- **Timestamp (date & time):** recorded automatically by Google Forms on every submission.
 
-> **Note:** `doGet()` and `doPost()` never return your spreadsheet ID, URL, or rows — so players can submit feedback from the public GitHub Pages game while your `"Game Feedback"` sheet stays completely private.
+## Viewing Submissions Privately
+1. Open your Google Form in edit mode (from https://forms.google.com).
+2. Click the **Responses** tab to view all submissions privately under your Google account.
+3. Optional: click **Link to Sheets** in the Responses tab to automatically mirror every submission into a private Google Sheet.
+
+## Privacy & Anti-Spam
+- No private credentials, API keys, or Sheet IDs are exposed in the game's public code.
+- Keeps the hidden honeypot field, 3–500 character validation, 30-second cooldown, and 10-minute duplicate submission guard.
+- Uses `mode: "no-cors"` with `application/x-www-form-urlencoded` so submissions work seamlessly for anyone playing on GitHub Pages.
+- *(The older `google-apps-script/Code.gs` file is kept for reference only and is no longer required.)*

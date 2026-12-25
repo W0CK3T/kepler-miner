@@ -251,12 +251,15 @@
        - Free Respec so players can test different builds anytime!
     ===================================================================== */
 
-    const APP_VERSION = "1.0.11";
+    const APP_VERSION = "1.0.12";
     const SAVE_VERSION = 7;
     const PANEL_MIN_KEY = "kepler_ui_panel_min";
-    // Public Google Apps Script Web App "/exec" URL (see FEEDBACK_SETUP.md).
-    // Contains NO private credentials, Sheet IDs, or admin access.
-    const FEEDBACK_ENDPOINT = "https://script.google.com/macros/s/AKfycbzcpEybRAJUbFrdupSFlfI4ND7BJGTxcpnBjCiaPM9Eyc-K_Qz49gXtWoxDLvUXgKuv/exec";
+    // Public Google Form response endpoint (contains NO private credentials or Sheet access).
+    const FEEDBACK_ENDPOINT = "https://docs.google.com/forms/d/e/1FAIpQLSdGgQTMDTKO_cJfH0UiBj8aJgh0g2K7EOIROA9nuf3k8RZfaw/formResponse";
+    const FEEDBACK_FORM_ENTRIES = {
+      username: "entry.627531128",
+      feedback: "entry.1919643476"
+    };
     const FEEDBACK_REPO_ISSUES = "https://github.com/W0CK3T/kepler-miner/issues/new";
     const FEEDBACK_LOG_KEY = "kepler_feedback_log";
     const FEEDBACK_NAME_KEY = "kepler_feedback_name";
@@ -3483,29 +3486,44 @@
         feedbackSubmitBtn.disabled = true;
         feedbackSubmitBtn.textContent = "Sending...";
         try {
-          // Use text/plain so browsers skip CORS OPTIONS preflight with Google Apps Script.
-          const res = await fetch(FEEDBACK_ENDPOINT, {
-            method: "POST",
-            headers: { "Content-Type": "text/plain;charset=utf-8" },
-            body: JSON.stringify(entry)
-          });
-          if (res.ok) {
-            try {
-              const json = await res.json();
-              if (json && json.ok === false) {
-                sentRemotely = false;
-                wasDuplicate = Boolean(json.duplicate);
-                serverError = json.error || "Could not save feedback right now.";
-              } else {
-                sentRemotely = true;
-                wasDuplicate = Boolean(json && json.duplicate);
-              }
-            } catch {
-              sentRemotely = true;
-            }
+          const isGoogleForm = FEEDBACK_ENDPOINT.includes("docs.google.com/forms/");
+          if (isGoogleForm) {
+            const formData = new URLSearchParams();
+            formData.append(FEEDBACK_FORM_ENTRIES.username, name);
+            formData.append(FEEDBACK_FORM_ENTRIES.feedback, `${message}\n\n[${contextText}]`);
+            // Google Forms does not send CORS headers; no-cors submits cleanly as an opaque response.
+            await fetch(FEEDBACK_ENDPOINT, {
+              method: "POST",
+              mode: "no-cors",
+              headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8" },
+              body: formData.toString()
+            });
+            sentRemotely = true;
           } else {
-            sentRemotely = false;
-            serverError = "Could not reach the feedback sheet right now.";
+            // Fallback handler for Apps Script Web App JSON endpoint
+            const res = await fetch(FEEDBACK_ENDPOINT, {
+              method: "POST",
+              headers: { "Content-Type": "text/plain;charset=utf-8" },
+              body: JSON.stringify(entry)
+            });
+            if (res.ok) {
+              try {
+                const json = await res.json();
+                if (json && json.ok === false) {
+                  sentRemotely = false;
+                  wasDuplicate = Boolean(json.duplicate);
+                  serverError = json.error || "Could not save feedback right now.";
+                } else {
+                  sentRemotely = true;
+                  wasDuplicate = Boolean(json && json.duplicate);
+                }
+              } catch {
+                sentRemotely = true;
+              }
+            } else {
+              sentRemotely = false;
+              serverError = "Could not reach the feedback sheet right now.";
+            }
           }
         } catch {
           sentRemotely = false;
@@ -3541,7 +3559,7 @@
       const greet = rawName ? `Thanks, ${rawName}!` : "Thanks for your feedback!";
       if (sentRemotely) {
         feedbackDoneTitle.textContent = greet;
-        feedbackDoneBody.textContent = "Your feedback was saved to the developer's private sheet.";
+        feedbackDoneBody.textContent = "Your feedback was sent to the developer!";
         feedbackFallback.classList.add("hidden");
       } else {
         feedbackDoneTitle.textContent = greet;
