@@ -1,28 +1,21 @@
-# Google Sheets Feedback Setup (Free & Private)
+# Google Sheets Feedback Setup (Auto-Created & Private)
 
-Your game's feedback box is already wired up for Google Sheets via Google Apps Script. No API keys, passwords, or Sheet IDs are ever placed in the public game code.
+You do **not** need to create a Google Sheet manually. The Apps Script automatically creates a private spreadsheet named **`Game Feedback`** owned by your Google account and saves its ID in **Script Properties** so every future submission reuses the exact same sheet.
 
-## 1. Create a private Google Sheet
-1. Go to https://sheets.google.com and create a **Blank spreadsheet** (e.g. `Kepler Miner Feedback`).
-2. Leave **Share** set to **Restricted (Only you can access)** — this is your private admin view for reviewing every submission.
-3. *(Optional)* Open **File → Settings → Time zone** and pick your local time zone so the `Date` and `Time` columns match your clock.
+## Update & Redeploy Steps
+1. Open your existing Google Apps Script project at https://script.google.com.
+2. Replace the entire code with [`google-apps-script/Code.gs`](./google-apps-script/Code.gs) and click **Save** (`Ctrl+S` / `Cmd+S`).
+3. To create the sheet immediately and get its URL:
+   - In the function dropdown at the top, select **`setupFeedbackSheet`**.
+   - Click **Run** and approve the Google Sheets permission prompt if asked.
+   - Check the **Execution log** below — it prints:
+     `Game Feedback Spreadsheet URL: https://docs.google.com/spreadsheets/d/...`
+   - You can also open it anytime from https://sheets.google.com or https://drive.google.com (it is named **Game Feedback** and stays **Restricted — only you can access**).
+4. **Update your existing deployment** (keeps the exact same `/exec` URL already wired into the game!):
+   - Click **Deploy → Manage deployments**.
+   - Click the **Edit** pencil icon on your Web app deployment.
+   - Change **Version** to **New version**.
+   - Confirm **Execute as: Me** and **Who has access: Anyone**.
+   - Click **Deploy**.
 
-## 2. Add the Apps Script handler
-1. In your Sheet, click **Extensions → Apps Script**.
-2. Delete the default `myFunction` code and paste the entire contents of [`google-apps-script/Code.gs`](./google-apps-script/Code.gs).
-3. Click the **Save** icon (or `Ctrl+S` / `Cmd+S`).
-
-## 3. Deploy as a Web App
-1. Click **Deploy → New deployment**.
-2. Next to *Select type*, click the gear icon → **Web app**.
-3. Configure:
-   - **Description**: `Kepler Miner Feedback`
-   - **Execute as**: **Me**
-   - **Who has access**: **Anyone** *(allows players to POST feedback; `doGet()` returns no rows and your Sheet stays strictly private)*
-4. Click **Deploy** → **Authorize access** → pick your Google account → if warned *"Google hasn't verified this app"*, click **Advanced → Go to ... (unsafe) → Allow**.
-5. Copy the **Web app URL** (ends with `/exec`).
-
-## 4. Connect the URL to the game
-Paste the `/exec` URL into `FEEDBACK_ENDPOINT` inside `index.html`, bump `APP_VERSION` / `version.json`, commit, and push to `main`. GitHub Pages deploys automatically.
-
-> **Tip:** If you ever edit `Code.gs` later, use **Deploy → Manage deployments → Edit → Version: New version → Deploy** so the `/exec` URL stays the same.
+> **Note:** `doGet()` and `doPost()` never return your spreadsheet ID, URL, or rows — so players can submit feedback from the public GitHub Pages game while your `"Game Feedback"` sheet stays completely private.
