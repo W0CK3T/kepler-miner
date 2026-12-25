@@ -141,9 +141,16 @@ h1, h2, h3, p {
 
 .tabular { font-variant-numeric: tabular-nums; }
 
+@keyframes pulseNode {
+  0%, 100% { transform: translate(-50%, -50%) scale(1); }
+  50% { transform: translate(-50%, -50%) scale(1.06); }
+}
+
 .tree-node {
+  transform: translate(-50%, -50%);
   transition: transform 0.12s ease, box-shadow 0.15s ease, border-color 0.15s ease;
 }
+.tree-node.tree-node-ready { animation: pulseNode 1.7s ease-in-out infinite; }
 .tree-node:active { transform: translate(-50%, -50%) scale(0.94); }
 
 /* Update banner */

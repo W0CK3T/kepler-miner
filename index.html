@@ -16,7 +16,7 @@
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
   <link rel="apple-touch-icon" href="./icon.svg" />
   <link rel="manifest" href="./manifest.json" />
-  <link rel="stylesheet" href="./styles.css?v=1.0.0" />
+  <link rel="stylesheet" href="./styles.css?v=1.0.1" />
 </head>
 <body class="bg-[var(--background)] text-[var(--foreground)] antialiased">
   <div id="app" class="h-full max-w-md mx-auto flex flex-col border-x border-[var(--border)] bg-[var(--background)] relative">
@@ -166,7 +166,7 @@
        - Free Respec so players can test different builds anytime!
     ===================================================================== */
 
-    const APP_VERSION = "1.0.0";
+    const APP_VERSION = "1.0.1";
     const SAVE_VERSION = 7;
     // Permanent save key — DO NOT rename across updates so player progress stays intact!
     const SAVE_KEY = "kepler_system_v7";
@@ -1502,7 +1502,7 @@
         const badgeColor = owned ? n.accent : (canBuy ? "var(--success)" : "var(--muted-foreground)");
         return `
           <button type="button" data-node="${n.id}"
-            class="tree-node absolute -translate-x-1/2 -translate-y-1/2 ${sizeCls} rounded-xl flex flex-col items-center justify-center shadow-sm ${unlocked || owned ? "" : "opacity-45"} ${canBuy ? "pulse-ready" : ""}"
+            class="tree-node absolute -translate-x-1/2 -translate-y-1/2 ${sizeCls} rounded-xl flex flex-col items-center justify-center shadow-sm ${unlocked || owned ? "" : "opacity-45"} ${canBuy ? "tree-node-ready" : ""}"
             style="left:${n.x}%; top:${n.y}%; background:${bgCol}; border:2px solid ${borderCol}; ${selected ? "box-shadow:0 0 0 2px var(--primary);" : ""}">
             <span class="text-base leading-none">${n.icon}</span>
             <span class="text-[12px] font-extrabold tabular leading-tight mt-0.5" style="color:${badgeColor}">${badgeText}</span>
