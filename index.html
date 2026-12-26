@@ -16,7 +16,7 @@
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
   <link rel="apple-touch-icon" href="./icon.svg" />
   <link rel="manifest" href="./manifest.json" />
-  <link rel="stylesheet" href="./styles.css?v=1.0.13" />
+  <link rel="stylesheet" href="./styles.css?v=1.0.14" />
 </head>
 <body class="bg-[var(--background)] text-[var(--foreground)] antialiased">
   <div id="app" class="h-full max-w-md mx-auto flex flex-col border-x border-[var(--border)] bg-[var(--background)] relative">
@@ -263,7 +263,7 @@
        - Free Respec so players can test different builds anytime!
     ===================================================================== */
 
-    const APP_VERSION = "1.0.13";
+    const APP_VERSION = "1.0.14";
     const SAVE_VERSION = 7;
     const PANEL_MIN_KEY = "kepler_ui_panel_min";
     // Public Google Form response endpoint (contains NO private credentials or Sheet access).
@@ -295,7 +295,7 @@
       {
         id: "kepler9", name: "Kepler-9", oreName: "Iron Ore",
         galaxyIndex: 0, sectorIndex: 0, texStyle: "rocky",
-        mult: 1, starterGrant: 0, rigScale: 1, stageGoals: [150000, 2500000, 35000000],
+        mult: 1, starterGrant: 0, rigScale: 1, stageGoals: [220000, 5000000, 90000000],
         twistLabel: "Balanced Core", twistDesc: "Steady iron extraction & reliable drone output.",
         bgTop: "#070c16", bgBot: "#111c2e", bodyTop: "#6d7f93", bodyBot: "#2c394a", vein: "#f59e0b", rim: "#fbbf24",
         comboDecay: 16, hasSnow: false, hasVent: false, hasRings: false
@@ -303,7 +303,7 @@
       {
         id: "cryo4", name: "Cryo-4", oreName: "Cryo-Ice",
         galaxyIndex: 0, sectorIndex: 0, texStyle: "ice",
-        mult: 1.6, starterGrant: 500, rigScale: 2.0, stageGoals: [400000, 7500000, 120000000],
+        mult: 1.6, starterGrant: 500, rigScale: 2.0, stageGoals: [750000, 19000000, 400000000],
         twistLabel: "Frost · Slow Combo", twistDesc: "Supercooled core slows combo decay by 2× (easy ×5 chains!).",
         bgTop: "#061521", bgBot: "#0e293d", bodyTop: "#6db7d4", bodyBot: "#1a4259", vein: "#38bdf8", rim: "#bae6fd",
         comboDecay: 8, hasSnow: true, hasVent: false, hasRings: false
@@ -311,7 +311,7 @@
       {
         id: "vulcanis", name: "Vulcanis", oreName: "Core Magma",
         galaxyIndex: 0, sectorIndex: 0, texStyle: "magma",
-        mult: 2.6, starterGrant: 2000, rigScale: 4.0, stageGoals: [1200000, 25000000, 450000000],
+        mult: 2.6, starterGrant: 2000, rigScale: 4.0, stageGoals: [2900000, 80000000, 1900000000],
         twistLabel: "Thermal Surge", twistDesc: "Erupts every ~24s for an 8s Magma Surge (2× output & taps!).",
         bgTop: "#1a0a0c", bgBot: "#2e1214", bodyTop: "#7d4138", bodyBot: "#2e1112", vein: "#fb7185", rim: "#fda4af",
         comboDecay: 17, hasSnow: false, hasVent: true, hasRings: false
@@ -319,7 +319,7 @@
       {
         id: "aurelia", name: "Aurelia", oreName: "Solarite",
         galaxyIndex: 0, sectorIndex: 0, texStyle: "banded",
-        mult: 4.2, starterGrant: 8000, rigScale: 8.0, stageGoals: [3800000, 90000000, 1800000000],
+        mult: 4.2, starterGrant: 8000, rigScale: 8.0, stageGoals: [12000000, 375000000, 9500000000],
         twistLabel: "Ring Harvest", twistDesc: "Golden rings pulse every 12s to deliver an automatic bonus harvest!",
         bgTop: "#0f101e", bgBot: "#1e1f33", bodyTop: "#c8a464", bodyBot: "#4c3b28", vein: "#34d399", rim: "#fde68a",
         comboDecay: 13, hasSnow: false, hasVent: false, hasRings: true
@@ -329,7 +329,7 @@
       {
         id: "zephyr7", name: "Zephyr-7", oreName: "Storm Alloy",
         galaxyIndex: 0, sectorIndex: 1, texStyle: "banded",
-        mult: 6.8, starterGrant: 25000, rigScale: 16, stageGoals: [12000000, 320000000, 6800000000],
+        mult: 6.8, starterGrant: 25000, rigScale: 16, stageGoals: [47500000, 1700000000, 47500000000],
         twistLabel: "Ring Harvest", twistDesc: "High-altitude gas bands pulse every 12s for bonus alloy!",
         bgTop: "#05141a", bgBot: "#0d2834", bodyTop: "#4ea8a6", bodyBot: "#14374a", vein: "#2dd4bf", rim: "#99f6e4",
         comboDecay: 12, hasSnow: false, hasVent: false, hasRings: true
@@ -337,7 +337,7 @@
       {
         id: "obsidian", name: "Obsidian", oreName: "Void Shale",
         galaxyIndex: 0, sectorIndex: 1, texStyle: "rocky",
-        mult: 11, starterGrant: 80000, rigScale: 32, stageGoals: [40000000, 1100000000, 25000000000],
+        mult: 11, starterGrant: 80000, rigScale: 32, stageGoals: [200000000, 7500000000, 220000000000],
         twistLabel: "Dense Crust · Slow Combo", twistDesc: "Heavy basalt holds combo heat longer across every tap.",
         bgTop: "#0b0816", bgBot: "#1a1330", bodyTop: "#5a4d78", bodyBot: "#1f1930", vein: "#a78bfa", rim: "#ddd6fe",
         comboDecay: 9, hasSnow: false, hasVent: false, hasRings: false
@@ -345,7 +345,7 @@
       {
         id: "helios", name: "Helios Prime", oreName: "Plasma Core",
         galaxyIndex: 0, sectorIndex: 1, texStyle: "magma",
-        mult: 18, starterGrant: 250000, rigScale: 64, stageGoals: [135000000, 3800000000, 92000000000],
+        mult: 18, starterGrant: 250000, rigScale: 64, stageGoals: [900000000, 32500000000, 1.05e12],
         twistLabel: "Thermal Surge", twistDesc: "Solar flares erupt every ~24s for an 8s Plasma Surge (2× output!).",
         bgTop: "#1c1005", bgBot: "#361c08", bodyTop: "#c97a2b", bodyBot: "#4a1c0b", vein: "#fb923c", rim: "#fef08a",
         comboDecay: 16, hasSnow: false, hasVent: true, hasRings: false
@@ -353,7 +353,7 @@
       {
         id: "glacia9", name: "Glacia-9", oreName: "Hyper-Frost",
         galaxyIndex: 0, sectorIndex: 1, texStyle: "ice",
-        mult: 29, starterGrant: 800000, rigScale: 128, stageGoals: [460000000, 13500000000, 340000000000],
+        mult: 29, starterGrant: 800000, rigScale: 128, stageGoals: [3750000000, 150000000000, 5e12],
         twistLabel: "Frost · Ring Harvest", twistDesc: "Frozen ring shards harvest every 12s with supercooled combo decay.",
         bgTop: "#050f1e", bgBot: "#0c2240", bodyTop: "#93c5fd", bodyBot: "#1e3a8a", vein: "#60a5fa", rim: "#e0f2fe",
         comboDecay: 8, hasSnow: true, hasVent: false, hasRings: true
@@ -363,7 +363,7 @@
       {
         id: "titanis", name: "Titanis", oreName: "Chrono-Ore",
         galaxyIndex: 0, sectorIndex: 2, texStyle: "rocky",
-        mult: 48, starterGrant: 2500000, rigScale: 256, stageGoals: [1600000000, 48000000000, 1250000000000],
+        mult: 48, starterGrant: 2500000, rigScale: 256, stageGoals: [17000000000, 675000000000, 2.3e13],
         twistLabel: "Deep Core Iron", twistDesc: "Ancient metallic megamoon rich with pressurized Chrono-Ore.",
         bgTop: "#07120f", bgBot: "#112822", bodyTop: "#5c8c7b", bodyBot: "#1b332b", vein: "#34d399", rim: "#a7f3d0",
         comboDecay: 14, hasSnow: false, hasVent: false, hasRings: false
@@ -371,7 +371,7 @@
       {
         id: "cinderfall", name: "Cinderfall", oreName: "Ash Diamond",
         galaxyIndex: 0, sectorIndex: 2, texStyle: "magma",
-        mult: 80, starterGrant: 8000000, rigScale: 512, stageGoals: [5500000000, 175000000000, 4600000000000],
+        mult: 80, starterGrant: 8000000, rigScale: 512, stageGoals: [75000000000, 3.25e12, 1.1e14],
         twistLabel: "Thermal Surge", twistDesc: "Diamond-laced calderas burst for 8s surges of 2× production.",
         bgTop: "#17070c", bgBot: "#2c0d19", bodyTop: "#8c3b52", bodyBot: "#290d16", vein: "#f43f5e", rim: "#fecdd3",
         comboDecay: 15, hasSnow: false, hasVent: true, hasRings: false
@@ -379,7 +379,7 @@
       {
         id: "vespera", name: "Vespera", oreName: "Starlight Ice",
         galaxyIndex: 0, sectorIndex: 2, texStyle: "ice",
-        mult: 135, starterGrant: 25000000, rigScale: 1024, stageGoals: [19000000000, 630000000000, 17000000000000],
+        mult: 135, starterGrant: 25000000, rigScale: 1024, stageGoals: [325000000000, 1.45e13, 5.25e14],
         twistLabel: "Frost · Slow Combo", twistDesc: "Sub-zero twilight locks tap combos at peak efficiency.",
         bgTop: "#0c0a1e", bgBot: "#1c173d", bodyTop: "#a5b4fc", bodyBot: "#2e2463", vein: "#c084fc", rim: "#e0e7ff",
         comboDecay: 7, hasSnow: true, hasVent: false, hasRings: false
@@ -387,7 +387,7 @@
       {
         id: "kronos", name: "Kronos", oreName: "Aetherium",
         galaxyIndex: 0, sectorIndex: 2, texStyle: "banded",
-        mult: 225, starterGrant: 80000000, rigScale: 2048, stageGoals: [68000000000, 2300000000000, 62000000000000],
+        mult: 225, starterGrant: 80000000, rigScale: 2048, stageGoals: [1.5e12, 7e13, 2.4e15],
         twistLabel: "Ring Harvest · Gateway", twistDesc: "Final world of Milky Frontier! Breach its core to enter Andromeda Reach.",
         bgTop: "#12091c", bgBot: "#28143d", bodyTop: "#b88be0", bodyBot: "#3a2159", vein: "#fbbf24", rim: "#f5d0fe",
         comboDecay: 12, hasSnow: false, hasVent: false, hasRings: true
@@ -397,7 +397,7 @@
       {
         id: "nymera", name: "Nymera", oreName: "Nebula Ore",
         galaxyIndex: 1, sectorIndex: 0, texStyle: "nebula",
-        mult: 380, starterGrant: 250000000, rigScale: 4096, stageGoals: [240000000000, 8200000000000, 230000000000000],
+        mult: 380, starterGrant: 250000000, rigScale: 4096, stageGoals: [7e12, 3.25e14, 1.15e16],
         twistLabel: "Nebula Drift", twistDesc: "First world of Andromeda Reach—dense cosmic clouds fuel extraction.",
         bgTop: "#14071e", bgBot: "#291142", bodyTop: "#c056b6", bodyBot: "#2c1152", vein: "#f472b6", rim: "#f0abfc",
         comboDecay: 12, hasSnow: false, hasVent: false, hasRings: false
@@ -405,7 +405,7 @@
       {
         id: "shardfall", name: "Shardfall", oreName: "Prism Quartz",
         galaxyIndex: 1, sectorIndex: 0, texStyle: "crystal",
-        mult: 640, starterGrant: 800000000, rigScale: 8192, stageGoals: [860000000000, 30000000000000, 850000000000000],
+        mult: 640, starterGrant: 800000000, rigScale: 8192, stageGoals: [3.25e13, 1.45e15, 5.5e16],
         twistLabel: "Crystal Resonance", twistDesc: "Crystalline snow reflects energy for long, rewarding tap streaks.",
         bgTop: "#041614", bgBot: "#0b2e2a", bodyTop: "#34d399", bodyBot: "#0c3d35", vein: "#22d3ee", rim: "#a7f3d0",
         comboDecay: 9, hasSnow: true, hasVent: false, hasRings: false
@@ -413,7 +413,7 @@
       {
         id: "pyroclast", name: "Pyroclast", oreName: "Solar Flux",
         galaxyIndex: 1, sectorIndex: 0, texStyle: "magma",
-        mult: 1080, starterGrant: 2500000000, rigScale: 16384, stageGoals: [3.1e12, 110e12, 3.1e15],
+        mult: 1080, starterGrant: 2500000000, rigScale: 16384, stageGoals: [1.45e14, 7e15, 2.5e17],
         twistLabel: "Thermal Surge", twistDesc: "Blue-hot star-forge eruptions double all output every ~24s.",
         bgTop: "#081024", bgBot: "#122147", bodyTop: "#60a5fa", bodyBot: "#1e1b4b", vein: "#38bdf8", rim: "#fef08a",
         comboDecay: 14, hasSnow: false, hasVent: true, hasRings: false
@@ -421,7 +421,7 @@
       {
         id: "aetheris", name: "Aetheris", oreName: "Halo Gold",
         galaxyIndex: 1, sectorIndex: 0, texStyle: "banded",
-        mult: 1850, starterGrant: 8e9, rigScale: 32768, stageGoals: [11e12, 400e12, 11.5e15],
+        mult: 1850, starterGrant: 8e9, rigScale: 32768, stageGoals: [6.75e14, 3.25e16, 1.2e18],
         twistLabel: "Ring Harvest", twistDesc: "Luminous pearl-gold rings shower bonus Halo Gold every 12s.",
         bgTop: "#141008", bgBot: "#2b210e", bodyTop: "#f3e2b0", bodyBot: "#6b5426", vein: "#fbbf24", rim: "#fef9c3",
         comboDecay: 11, hasSnow: false, hasVent: false, hasRings: true
@@ -431,7 +431,7 @@
       {
         id: "erebus", name: "Erebus", oreName: "Null Stone",
         galaxyIndex: 1, sectorIndex: 1, texStyle: "void",
-        mult: 3200, starterGrant: 25e9, rigScale: 65536, stageGoals: [40e12, 1.45e15, 42e15],
+        mult: 3200, starterGrant: 25e9, rigScale: 65536, stageGoals: [3e15, 1.5e17, 5.5e18],
         twistLabel: "Rift Gravity", twistDesc: "Cracked obsidian shell leaks raw dark-space ore across the rift.",
         bgTop: "#070412", bgBot: "#130929", bodyTop: "#4c1d95", bodyBot: "#0f0721", vein: "#a855f7", rim: "#c4b5fd",
         comboDecay: 10, hasSnow: false, hasVent: false, hasRings: false
@@ -439,7 +439,7 @@
       {
         id: "borealis", name: "Borealis", oreName: "Aurora Ice",
         galaxyIndex: 1, sectorIndex: 1, texStyle: "ice",
-        mult: 5500, starterGrant: 80e9, rigScale: 131072, stageGoals: [145e12, 5.4e15, 160e15],
+        mult: 5500, starterGrant: 80e9, rigScale: 131072, stageGoals: [1.45e16, 7e17, 2.7e19],
         twistLabel: "Frost · Ring Harvest", twistDesc: "Shimmering aurora rings harvest every 12s in deep glacial calm.",
         bgTop: "#04161a", bgBot: "#0a2e36", bodyTop: "#5eead4", bodyBot: "#134e4a", vein: "#67e8f9", rim: "#ccfbf1",
         comboDecay: 7, hasSnow: true, hasVent: false, hasRings: true
@@ -447,7 +447,7 @@
       {
         id: "ignisrex", name: "Ignis Rex", oreName: "Hypernova",
         galaxyIndex: 1, sectorIndex: 1, texStyle: "magma",
-        mult: 9500, starterGrant: 250e9, rigScale: 262144, stageGoals: [540e12, 20e15, 600e15],
+        mult: 9500, starterGrant: 250e9, rigScale: 262144, stageGoals: [6.75e16, 3.25e18, 1.3e20],
         twistLabel: "Thermal Surge", twistDesc: "Ancient dwarf core erupts relentlessly with 2× Hypernova surges.",
         bgTop: "#1f0805", bgBot: "#3b1008", bodyTop: "#f97316", bodyBot: "#450a0a", vein: "#facc15", rim: "#fed7aa",
         comboDecay: 13, hasSnow: false, hasVent: true, hasRings: false
@@ -455,7 +455,7 @@
       {
         id: "celestia", name: "Celestia", oreName: "Astral Silk",
         galaxyIndex: 1, sectorIndex: 1, texStyle: "nebula",
-        mult: 16500, starterGrant: 800e9, rigScale: 524288, stageGoals: [2e15, 76e15, 2.3e18],
+        mult: 16500, starterGrant: 800e9, rigScale: 524288, stageGoals: [3.25e17, 1.6e19, 6.5e20],
         twistLabel: "Ring Harvest · Gateway", twistDesc: "Final world of Andromeda Reach! Breach to jump to Triangulum Void.",
         bgTop: "#180818", bgBot: "#311230", bodyTop: "#f9a8d4", bodyBot: "#4a1942", vein: "#2dd4bf", rim: "#fbcfe8",
         comboDecay: 10, hasSnow: false, hasVent: false, hasRings: true
@@ -465,7 +465,7 @@
       {
         id: "kaelor", name: "Kaelor", oreName: "Pulse Iron",
         galaxyIndex: 2, sectorIndex: 0, texStyle: "crystal",
-        mult: 29000, starterGrant: 2.5e12, rigScale: 1048576, stageGoals: [7.4e15, 285e15, 8.8e18],
+        mult: 29000, starterGrant: 2.5e12, rigScale: 1048576, stageGoals: [1.5e18, 8e19, 3.25e21],
         twistLabel: "Electric Crystal", twistDesc: "First bastion of Triangulum Void—charged crystal lattices amplify ore.",
         bgTop: "#050d21", bgBot: "#0c1d45", bodyTop: "#38bdf8", bodyBot: "#172554", vein: "#818cf8", rim: "#bae6fd",
         comboDecay: 9, hasSnow: false, hasVent: false, hasRings: false
@@ -473,7 +473,7 @@
       {
         id: "sable0", name: "Sable-0", oreName: "Dark Silica",
         galaxyIndex: 2, sectorIndex: 0, texStyle: "void",
-        mult: 52000, starterGrant: 8e12, rigScale: 2097152, stageGoals: [28e15, 1.1e18, 34e18],
+        mult: 52000, starterGrant: 8e12, rigScale: 2097152, stageGoals: [7.5e18, 4e20, 1.6e22],
         twistLabel: "Event Horizon", twistDesc: "Golden gravity seams slice through pure void silica.",
         bgTop: "#05050a", bgBot: "#110e21", bodyTop: "#3f3856", bodyBot: "#090710", vein: "#fbbf24", rim: "#fde68a",
         comboDecay: 8, hasSnow: false, hasVent: false, hasRings: false
@@ -481,7 +481,7 @@
       {
         id: "solstice", name: "Solstice", oreName: "Crown Ember",
         galaxyIndex: 2, sectorIndex: 0, texStyle: "magma",
-        mult: 94000, starterGrant: 25e12, rigScale: 4194304, stageGoals: [105e15, 4.2e18, 130e18],
+        mult: 94000, starterGrant: 25e12, rigScale: 4194304, stageGoals: [3.5e19, 1.9e21, 7.5e22],
         twistLabel: "Thermal Surge", twistDesc: "Radiant white-gold core surges continuously with massive output.",
         bgTop: "#1a1406", bgBot: "#33250b", bodyTop: "#fde68a", bodyBot: "#713f12", vein: "#fb923c", rim: "#ffffff",
         comboDecay: 11, hasSnow: false, hasVent: true, hasRings: false
@@ -489,7 +489,7 @@
       {
         id: "omegaprime", name: "Omega Prime", oreName: "Genesis Core",
         galaxyIndex: 2, sectorIndex: 0, texStyle: "nebula",
-        mult: 175000, starterGrant: 80e12, rigScale: 8388608, stageGoals: [400e15, 16e18, 520e18],
+        mult: 175000, starterGrant: 80e12, rigScale: 8388608, stageGoals: [1.7e20, 9.5e21, 4e23],
         twistLabel: "Apex Ring · Finale", twistDesc: "The final world of the Triangulum Void! Harvest Genesis Core to conquer the universe.",
         bgTop: "#0a0418", bgBot: "#1f0a38", bodyTop: "#e879f9", bodyBot: "#1e1b4b", vein: "#34d399", rim: "#fef08a",
         comboDecay: 7, hasSnow: true, hasVent: false, hasRings: true
@@ -520,26 +520,27 @@
 
     /* ---------------------------------------------------------------------
        DARK MATTER PRESTIGE SYSTEM
-       - First Dark Matter earned at 150K lifetime CR: floor(sqrt(lifetimeEarned / 150K))
+       - First Dark Matter earned at 2M lifetime CR: floor((lifetimeEarned / 2M)^0.36)
        - Each unspent Dark Matter adds passive income bonus (starts at +2% each)
        - Spend Dark Matter on permanent upgrades (clear net-bonus preview!)
        - Note: internal IDs & save keys kept unchanged to preserve player saves.
     --------------------------------------------------------------------- */
-    const ANGEL_SCALE = 150000;
+    const ANGEL_SCALE = 2000000;
+    const ANGEL_POW = 0.36;
     const ANGEL_UPGRADES = [
-      { id: "ang_eff_1",       name: "Event Horizon I",      icon: "🌑", desc: "Each Dark Matter gives +5% bonus (up from +2%)", cost: 5,    type: "eff",      add: 0.03 },
-      { id: "ang_x2_all",      name: "Void Amplification",   icon: "🌀", desc: "×2 ALL income across every world",                cost: 12,   type: "mult",     mult: 2 },
-      { id: "ang_start_drones",name: "Vanguard Fleet",       icon: "🛸", desc: "Start every planet & reset with 10 Scout Drones", cost: 20,   type: "special" },
-      { id: "ang_laser_fast",  name: "Hyper-Pulse Core",     icon: "🔦", desc: "Auto-laser fires 25% faster",                     cost: 35,   type: "special" },
-      { id: "ang_comet_turret",name: "Point-Defense Laser",  icon: "🎯", desc: "35% chance to automatically shoot down comets",   cost: 45,   type: "special" },
-      { id: "ang_eff_2",       name: "Event Horizon II",     icon: "🕳️", desc: "Each Dark Matter gives +10% bonus (+5% more)",    cost: 60,   type: "eff",      add: 0.05 },
-      { id: "ang_x3_all",      name: "Gravity Well",         icon: "🔮", desc: "×3 ALL income across every world",                cost: 100,  type: "mult",     mult: 3 },
-      { id: "ang_smelter_x3",  name: "Solar Forge",          icon: "🛰️", desc: "Orbital Smelters & Quantum Rigs ×3 output",       cost: 180,  type: "special" },
-      { id: "ang_crit_boost",  name: "Nova Targeting",       icon: "💥", desc: "+15% Crit chance & crits deal ×8 (up from ×5)",   cost: 320,  type: "special" },
-      { id: "ang_eff_3",       name: "Event Horizon III",    icon: "🌌", desc: "Each Dark Matter gives +20% bonus (+10% more)",   cost: 550,  type: "eff",      add: 0.10 },
-      { id: "ang_discount",    name: "Warp Logistics",       icon: "⚙️", desc: "All mining rigs cost 25% less",                   cost: 950,  type: "special" },
-      { id: "ang_x5_all",      name: "Cosmic Singularity",   icon: "👑", desc: "×5 ALL income across every world",                cost: 2000, type: "mult",     mult: 5 },
-      { id: "ang_eff_4",       name: "Apex Vacuum",          icon: "♾️", desc: "Each Dark Matter gives +50% bonus (+30% more)",   cost: 5000, type: "eff",      add: 0.30 }
+      { id: "ang_eff_1",       name: "Event Horizon I",      icon: "🌑", desc: "Each Dark Matter gives +4% bonus (up from +2%)", cost: 8,     type: "eff",      add: 0.02 },
+      { id: "ang_x2_all",      name: "Void Amplification",   icon: "🌀", desc: "×2 ALL income across every world",                cost: 25,    type: "mult",     mult: 2 },
+      { id: "ang_start_drones",name: "Vanguard Fleet",       icon: "🛸", desc: "Start every planet & reset with 10 Scout Drones", cost: 45,    type: "special" },
+      { id: "ang_laser_fast",  name: "Hyper-Pulse Core",     icon: "🔦", desc: "Auto-laser fires 25% faster",                     cost: 70,    type: "special" },
+      { id: "ang_comet_turret",name: "Point-Defense Laser",  icon: "🎯", desc: "35% chance to automatically shoot down comets",   cost: 90,    type: "special" },
+      { id: "ang_eff_2",       name: "Event Horizon II",     icon: "🕳️", desc: "Each Dark Matter gives +7% bonus (+3% more)",     cost: 140,   type: "eff",      add: 0.03 },
+      { id: "ang_x3_all",      name: "Gravity Well",         icon: "🔮", desc: "×3 ALL income across every world",                cost: 280,   type: "mult",     mult: 3 },
+      { id: "ang_smelter_x3",  name: "Solar Forge",          icon: "🛰️", desc: "Orbital Smelters & Quantum Rigs ×3 output",       cost: 520,   type: "special" },
+      { id: "ang_crit_boost",  name: "Nova Targeting",       icon: "💥", desc: "+15% Crit chance & crits deal ×8 (up from ×5)",   cost: 900,   type: "special" },
+      { id: "ang_eff_3",       name: "Event Horizon III",    icon: "🌌", desc: "Each Dark Matter gives +12% bonus (+5% more)",    cost: 1600,  type: "eff",      add: 0.05 },
+      { id: "ang_discount",    name: "Warp Logistics",       icon: "⚙️", desc: "All mining rigs cost 25% less",                   cost: 2800,  type: "special" },
+      { id: "ang_x5_all",      name: "Cosmic Singularity",   icon: "👑", desc: "×5 ALL income across every world",                cost: 6000,  type: "mult",     mult: 5 },
+      { id: "ang_eff_4",       name: "Apex Vacuum",          icon: "♾️", desc: "Each Dark Matter gives +25% bonus (+13% more)",   cost: 15000, type: "eff",      add: 0.13 }
     ];
 
     /* ---------------------------------------------------------------------
@@ -821,7 +822,7 @@
 
     function getLifetimeAngelsEarned(lifetimeEarned = state.stats.lifetimeEarned) {
       if (!lifetimeEarned || lifetimeEarned < ANGEL_SCALE) return 0;
-      return Math.floor(Math.sqrt(lifetimeEarned / ANGEL_SCALE));
+      return Math.floor(Math.pow(lifetimeEarned / ANGEL_SCALE, ANGEL_POW));
     }
 
     function getPendingAngels() {
@@ -830,8 +831,9 @@
 
     function getNextAngelProgress() {
       const earned = getLifetimeAngelsEarned();
-      const prevAt = earned <= 0 ? 0 : earned * earned * ANGEL_SCALE;
-      const nextAt = (earned + 1) * (earned + 1) * ANGEL_SCALE;
+      const invPow = 1 / ANGEL_POW;
+      const prevAt = earned <= 0 ? 0 : Math.pow(earned, invPow) * ANGEL_SCALE;
+      const nextAt = Math.pow(earned + 1, invPow) * ANGEL_SCALE;
       const curr = Math.max(0, state.stats.lifetimeEarned || 0);
       const pct = Math.max(0, Math.min(100, ((curr - prevAt) / Math.max(1, nextAt - prevAt)) * 100));
       return { earned, nextAt, remaining: Math.max(0, nextAt - curr), pct };
@@ -1049,7 +1051,7 @@
 
       if (isEndless) {
         const extra = state.stage - totalStages;
-        const target = Math.floor(planet.stageGoals[totalStages - 1] * Math.pow(2.4, extra));
+        const target = Math.floor(planet.stageGoals[totalStages - 1] * Math.pow(3.2, extra));
         return {
           target,
           current: state.planetEarned,
@@ -1540,6 +1542,12 @@
         sfxMilestone();
         showToast("🛰️ Orbital Smelter Satellite Deployed!");
         spawnShockwave(l.cx, l.cy, "#fb923c", 2);
+      } else if (rigId === "quantum" && prevCount === 0) {
+        const l = getPlanetLayout();
+        sfxVictory();
+        showToast("💎 Quantum Containment Array Online!");
+        spawnShockwave(l.cx, l.cy, "#38bdf8", 2);
+        spawnShockwave(l.cx, l.cy, "#a855f7", 1);
       } else if (newM > prevM) {
         const l = getPlanetLayout();
         sfxMilestone();
@@ -2279,6 +2287,206 @@
       ctx.restore();
     }
 
+    function drawQuantumPylonNode(node, cx, cy, baseR, scale) {
+      const { x, y, i, front } = node;
+      const pulse = 0.5 + 0.5 * Math.sin(simTime * 4.2 + i * 1.6);
+      const beaming = Math.sin(simTime * 2.2 + i * 2.1) > 0.12;
+
+      // Dual-layer cyan-violet quantum extraction beam locking onto the planet
+      if (beaming) {
+        const dx = x - cx, dy = y - cy;
+        const dist = Math.max(1, Math.hypot(dx, dy));
+        const hitX = cx + (dx / dist) * (baseR * 0.86);
+        const hitY = cy + (dy / dist) * (baseR * 0.86);
+
+        ctx.save();
+        ctx.lineCap = "round";
+        ctx.strokeStyle = `rgba(168, 85, 247, ${(0.28 + pulse * 0.24).toFixed(2)})`;
+        ctx.lineWidth = (6.2 + pulse * 1.8) * scale;
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(hitX, hitY); ctx.stroke();
+
+        ctx.strokeStyle = `rgba(56, 189, 248, ${(0.62 + pulse * 0.26).toFixed(2)})`;
+        ctx.lineWidth = 2.8 * scale;
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(hitX, hitY); ctx.stroke();
+
+        ctx.strokeStyle = `rgba(240, 249, 255, ${(0.88 + pulse * 0.12).toFixed(2)})`;
+        ctx.lineWidth = 1.2 * scale;
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(hitX, hitY); ctx.stroke();
+
+        // Traveling quantum energy packet bead along the beam toward the pylon
+        const t = (simTime * 2.6 + i * 0.37) % 1;
+        const bx = hitX + (x - hitX) * t;
+        const by = hitY + (y - hitY) * t;
+        ctx.fillStyle = "#e0f2fe";
+        ctx.beginPath(); ctx.arc(bx, by, 2.3 * scale, 0, Math.PI * 2); ctx.fill();
+
+        // Shimmering impact flare on the planet crust
+        const imp = ctx.createRadialGradient(hitX, hitY, 0.5, hitX, hitY, (9.5 + pulse * 3.5) * scale);
+        imp.addColorStop(0, "#f0f9ff");
+        imp.addColorStop(0.42, "rgba(56, 189, 248, 0.82)");
+        imp.addColorStop(0.75, "rgba(168, 85, 247, 0.42)");
+        imp.addColorStop(1, "rgba(168, 85, 247, 0)");
+        ctx.fillStyle = imp;
+        ctx.beginPath(); ctx.arc(hitX, hitY, (9.5 + pulse * 3.5) * scale, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+
+      ctx.save();
+      ctx.translate(x, y);
+      const sc = (front ? 1.0 : 0.80) * scale;
+      ctx.scale(sc, sc);
+      if (!front) ctx.globalAlpha = 0.72;
+
+      // Soft cyan-violet quantum halo
+      const aura = ctx.createRadialGradient(0, 0, 1.5, 0, 0, 17);
+      aura.addColorStop(0, `rgba(56, 189, 248, ${(0.45 + pulse * 0.25).toFixed(2)})`);
+      aura.addColorStop(0.55, `rgba(168, 85, 247, ${(0.22 + pulse * 0.14).toFixed(2)})`);
+      aura.addColorStop(1, "rgba(0, 0, 0, 0)");
+      ctx.fillStyle = aura;
+      ctx.beginPath(); ctx.arc(0, 0, 17, 0, Math.PI * 2); ctx.fill();
+
+      // Twin vertical stabilizer capacitor prongs
+      ctx.strokeStyle = "#94a3b8";
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(-7.5, -5.5); ctx.lineTo(-4.5, -12.5);
+      ctx.moveTo(7.5, -5.5);  ctx.lineTo(4.5, -12.5);
+      ctx.moveTo(-7.5, 5.5);  ctx.lineTo(-4.5, 11.5);
+      ctx.moveTo(7.5, 5.5);   ctx.lineTo(4.5, 11.5);
+      ctx.stroke();
+
+      // Glowing tip emitters on prongs
+      ctx.fillStyle = pulse > 0.5 ? "#7dd3fc" : "#c084fc";
+      [[-4.5, -12.5], [4.5, -12.5], [-4.5, 11.5], [4.5, 11.5]].forEach(([tx, ty]) => {
+        ctx.beginPath(); ctx.arc(tx, ty, 1.5, 0, Math.PI * 2); ctx.fill();
+      });
+
+      // Armored diamond-hex quantum relay chassis
+      ctx.fillStyle = "#1e293b";
+      ctx.strokeStyle = "#7dd3fc";
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.moveTo(0, -8.5);
+      ctx.lineTo(7.5, -2.5);
+      ctx.lineTo(7.5, 2.5);
+      ctx.lineTo(0, 8.5);
+      ctx.lineTo(-7.5, 2.5);
+      ctx.lineTo(-7.5, -2.5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Pulsing faceted antimatter core gem
+      const gemGrad = ctx.createRadialGradient(0, 0, 0.4, 0, 0, 4.6);
+      gemGrad.addColorStop(0, "#ffffff");
+      gemGrad.addColorStop(0.45, "#38bdf8");
+      gemGrad.addColorStop(1, "#7e22ce");
+      ctx.fillStyle = gemGrad;
+      ctx.beginPath();
+      ctx.moveTo(0, -4.4 - pulse * 0.6);
+      ctx.lineTo(4.0 + pulse * 0.5, 0);
+      ctx.lineTo(0, 4.4 + pulse * 0.6);
+      ctx.lineTo(-4.0 - pulse * 0.5, 0);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    function drawQuantumArray(cx, cy, baseR, scale, layer) {
+      const qCount = state.rigs.quantum || 0;
+      if (qCount <= 0) return;
+
+      const isFront = layer === "front";
+      const startA = isFront ? 0 : Math.PI;
+      const endA = isFront ? Math.PI : Math.PI * 2;
+      const qRx = baseR * 1.34 + 9;
+      const qRy = baseR * 0.44 + 4;
+      const tilt = Math.sin(simTime * 0.42) * 0.14;
+      const pulse = 0.5 + 0.5 * Math.sin(simTime * 3.0);
+
+      // Helper to stroke half an ellipse with clean depth-layered alpha
+      const strokeHalf = (rx, ry, rot, style, width, dash = null, dashOff = 0) => {
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(rot);
+        ctx.strokeStyle = style;
+        ctx.lineWidth = width;
+        if (dash) {
+          ctx.setLineDash(dash);
+          ctx.lineDashOffset = dashOff;
+        }
+        ctx.beginPath();
+        ctx.ellipse(0, 0, rx, ry, 0, startA, endA);
+        ctx.stroke();
+        if (dash) ctx.setLineDash([]);
+        ctx.restore();
+      };
+
+      // Polar vertical containment arc (unlocks at 5+ Quantum Rigs for a Dyson-cage look)
+      if (qCount >= 5) {
+        const pRx = baseR * 1.24 + 5;
+        const pRy = baseR * 0.36;
+        const pRot = Math.PI * 0.46 + Math.sin(simTime * 0.35) * 0.08;
+        strokeHalf(pRx, pRy, pRot, isFront ? "rgba(168, 85, 247, 0.24)" : "rgba(168, 85, 247, 0.12)", 6.5 * scale);
+        strokeHalf(pRx, pRy, pRot, isFront ? "rgba(216, 180, 254, 0.65)" : "rgba(216, 180, 254, 0.28)", 1.6 * scale, [10, 8], -simTime * 22);
+      }
+
+      // Secondary counter-rotating violet harmonic gyro ring (unlocks at 2+ Quantum Rigs)
+      if (qCount >= 2) {
+        const gRx = baseR * 1.28 + 4;
+        const gRy = baseR * 0.34;
+        const gRot = -tilt * 1.5 - 0.16;
+        strokeHalf(gRx, gRy, gRot, isFront ? "rgba(168, 85, 247, 0.28)" : "rgba(168, 85, 247, 0.14)", 5.5 * scale);
+        strokeHalf(gRx, gRy, gRot, isFront ? "rgba(192, 132, 252, 0.78)" : "rgba(192, 132, 252, 0.34)", 1.7 * scale, [8, 10], simTime * 26);
+      }
+
+      // Primary segmented armored orbital truss ring
+      strokeHalf(qRx, qRy, tilt, isFront ? `rgba(56, 189, 248, ${(0.22 + pulse * 0.12).toFixed(2)})` : "rgba(56, 189, 248, 0.12)", 9.5 * scale);
+      strokeHalf(qRx, qRy, tilt, isFront ? "rgba(30, 41, 59, 0.85)" : "rgba(15, 23, 42, 0.55)", 4.6 * scale);
+      strokeHalf(qRx, qRy, tilt, isFront ? "rgba(125, 211, 252, 0.86)" : "rgba(125, 211, 252, 0.38)", 1.7 * scale, [12, 8], -simTime * 18);
+      strokeHalf(qRx, qRy, tilt, isFront ? "rgba(240, 249, 255, 0.72)" : "rgba(240, 249, 255, 0.24)", 1.0 * scale, [3, 19], -simTime * 32);
+
+      // Compute orbiting Quantum Pylon relay nodes (1 -> 2 -> 3 -> 4 nodes as you scale up)
+      const nodeCount = qCount >= 8 ? 4 : (qCount >= 4 ? 3 : (qCount >= 2 ? 2 : 1));
+      const cosT = Math.cos(tilt), sinT = Math.sin(tilt);
+      const nodes = [];
+      for (let i = 0; i < nodeCount; i++) {
+        const ang = simTime * 0.28 + (i * Math.PI * 2) / nodeCount;
+        const lx = Math.cos(ang) * qRx;
+        const ly = Math.sin(ang) * qRy;
+        nodes.push({
+          i,
+          x: cx + lx * cosT - ly * sinT,
+          y: cy + lx * sinT + ly * cosT,
+          front: Math.sin(ang) >= 0
+        });
+      }
+
+      // Faint crackling containment arc between adjacent pylons on same depth half (3+ nodes)
+      if (nodeCount >= 3) {
+        ctx.save();
+        ctx.strokeStyle = isFront ? `rgba(125, 211, 252, ${(0.22 + pulse * 0.18).toFixed(2)})` : "rgba(125, 211, 252, 0.10)";
+        ctx.lineWidth = 1.2 * scale;
+        ctx.setLineDash([4, 4]);
+        ctx.lineDashOffset = -simTime * 20;
+        for (let i = 0; i < nodes.length; i++) {
+          const a = nodes[i];
+          const b = nodes[(i + 1) % nodes.length];
+          if (a.front === isFront && b.front === isFront) {
+            ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+          }
+        }
+        ctx.setLineDash([]);
+        ctx.restore();
+      }
+
+      // Render pylon nodes for this depth layer
+      for (const n of nodes) {
+        if (n.front === isFront) drawQuantumPylonNode(n, cx, cy, baseR, scale * 0.94);
+      }
+    }
+
     function drawBoreShaftAndCore(planet, strata, baseR, depthFrac, isDrilling) {
       const clampedDepth = Math.min(1.02, Math.max(0.14, depthFrac));
       const tipY = -baseR + baseR * clampedDepth;
@@ -2649,6 +2857,9 @@
         ctx.fill();
       }
 
+      // Quantum Rig containment array — back half behind planet
+      drawQuantumArray(cx, cy, baseR, scale, "back");
+
       // Aurelia rings — back half behind planet (multi-band + Cassini gap)
       if (planet.hasRings) {
         ctx.save(); ctx.translate(cx, cy); ctx.rotate(-0.22);
@@ -2818,17 +3029,8 @@
         ctx.restore();
       }
 
-      // Quantum Rig energy containment ring
-      if ((state.rigs.quantum || 0) > 0) {
-        ctx.save();
-        ctx.translate(cx, cy);
-        ctx.strokeStyle = "rgba(56, 189, 248, 0.36)";
-        ctx.lineWidth = 2.2 * scale;
-        ctx.beginPath();
-        ctx.ellipse(0, 0, baseR * 1.32 + 8, baseR * 0.44, Math.sin(simTime * 0.5) * 0.16, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.restore();
-      }
+      // Quantum Rig containment array — front half in front of planet
+      drawQuantumArray(cx, cy, baseR, scale, "front");
 
       // Point-Defense Laser intercept beam (auto-shot comet)
       if (cometLaser) {
