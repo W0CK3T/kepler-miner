@@ -16,7 +16,7 @@
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
   <link rel="apple-touch-icon" href="./icon.svg" />
   <link rel="manifest" href="./manifest.json" />
-  <link rel="stylesheet" href="./styles.css?v=1.0.10" />
+  <link rel="stylesheet" href="./styles.css?v=1.0.13" />
 </head>
 <body class="bg-[var(--background)] text-[var(--foreground)] antialiased">
   <div id="app" class="h-full max-w-md mx-auto flex flex-col border-x border-[var(--border)] bg-[var(--background)] relative">
@@ -67,8 +67,20 @@
         </div>
       </div>
 
-      <!-- Planet Progress Bar -->
-      <div id="planet-bar" class="flex items-center gap-1.5 mt-2 pt-1.5 border-t border-[var(--card-border)] overflow-x-auto no-scrollbar"></div>
+      <!-- Galaxy & Sector Location Bar -->
+      <div id="location-bar" class="location-bar mt-2 pt-1.5 border-t border-[var(--card-border)]">
+        <div class="flex items-center gap-1.5 min-w-0">
+          <span id="galaxy-pill" class="location-galaxy-pill">🌌 Milky Frontier</span>
+          <span id="sector-label" class="font-semibold text-[var(--muted-foreground)] truncate">Sector 1/3 · Inner Rim</span>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <span id="world-counter" class="tabular font-bold text-[var(--muted-foreground)]">1/24</span>
+          <button id="advance-sector-btn" type="button" class="hidden advance-sector-btn tap-btn">Next →</button>
+        </div>
+      </div>
+
+      <!-- Current Sector Planet Progress Bar (4 worlds per sector) -->
+      <div id="planet-bar" class="flex items-center gap-1 mt-1.5 overflow-x-auto no-scrollbar"></div>
     </header>
 
     <!-- Interactive Space Mining Viewport -->
@@ -251,7 +263,7 @@
        - Free Respec so players can test different builds anytime!
     ===================================================================== */
 
-    const APP_VERSION = "1.0.12";
+    const APP_VERSION = "1.0.13";
     const SAVE_VERSION = 7;
     const PANEL_MIN_KEY = "kepler_ui_panel_min";
     // Public Google Form response endpoint (contains NO private credentials or Sheet access).
@@ -272,66 +284,215 @@
     // Read-only fallback list of older keys (never overwritten or deleted).
     const LEGACY_SAVE_KEYS = ["kepler_system_v6", "kepler_system_v5", "kepler_system_v4", "kepler_system_v3", "kepler_system_v2", "kepler9_miner_v1"];
 
+    const GALAXIES = [
+      { id: "milky_frontier", name: "Milky Frontier", icon: "☀️", sectors: ["Inner Rim", "Outer Belt", "Kuiper Edge"] },
+      { id: "andromeda",      name: "Andromeda Reach",icon: "🌌", sectors: ["Veil Core", "Rift Expanse"] },
+      { id: "triangulum",     name: "Triangulum Void",icon: "♾️", sectors: ["Singularity Rim"] }
+    ];
+
     const PLANETS = [
+      // === GALAXY 1: MILKY FRONTIER · SECTOR 1: INNER RIM (Original 4 Worlds — unchanged) ===
       {
-        id: "kepler9",
-        name: "Kepler-9",
-        oreName: "Iron Ore",
-        mult: 1,
-        starterGrant: 0,
-        rigScale: 1,
-        stageGoals: [150000, 2500000, 35000000],
-        twistLabel: "Balanced Core",
-        twistDesc: "Steady iron extraction & reliable drone output.",
-        bgTop: "#070c16", bgBot: "#111c2e",
-        bodyTop: "#6d7f93", bodyBot: "#2c394a",
-        vein: "#f59e0b", rim: "#fbbf24",
+        id: "kepler9", name: "Kepler-9", oreName: "Iron Ore",
+        galaxyIndex: 0, sectorIndex: 0, texStyle: "rocky",
+        mult: 1, starterGrant: 0, rigScale: 1, stageGoals: [150000, 2500000, 35000000],
+        twistLabel: "Balanced Core", twistDesc: "Steady iron extraction & reliable drone output.",
+        bgTop: "#070c16", bgBot: "#111c2e", bodyTop: "#6d7f93", bodyBot: "#2c394a", vein: "#f59e0b", rim: "#fbbf24",
         comboDecay: 16, hasSnow: false, hasVent: false, hasRings: false
       },
       {
-        id: "cryo4",
-        name: "Cryo-4",
-        oreName: "Cryo-Ice",
-        mult: 1.6,
-        starterGrant: 500,
-        rigScale: 2.0,
-        stageGoals: [400000, 7500000, 120000000],
-        twistLabel: "Frost · Slow Combo",
-        twistDesc: "Supercooled core slows combo decay by 2× (easy ×5 chains!).",
-        bgTop: "#061521", bgBot: "#0e293d",
-        bodyTop: "#6db7d4", bodyBot: "#1a4259",
-        vein: "#38bdf8", rim: "#bae6fd",
+        id: "cryo4", name: "Cryo-4", oreName: "Cryo-Ice",
+        galaxyIndex: 0, sectorIndex: 0, texStyle: "ice",
+        mult: 1.6, starterGrant: 500, rigScale: 2.0, stageGoals: [400000, 7500000, 120000000],
+        twistLabel: "Frost · Slow Combo", twistDesc: "Supercooled core slows combo decay by 2× (easy ×5 chains!).",
+        bgTop: "#061521", bgBot: "#0e293d", bodyTop: "#6db7d4", bodyBot: "#1a4259", vein: "#38bdf8", rim: "#bae6fd",
         comboDecay: 8, hasSnow: true, hasVent: false, hasRings: false
       },
       {
-        id: "vulcanis",
-        name: "Vulcanis",
-        oreName: "Core Magma",
-        mult: 2.6,
-        starterGrant: 2000,
-        rigScale: 4.0,
-        stageGoals: [1200000, 25000000, 450000000],
-        twistLabel: "Thermal Surge",
-        twistDesc: "Erupts every ~24s for an 8s Magma Surge (2× output & taps!).",
-        bgTop: "#1a0a0c", bgBot: "#2e1214",
-        bodyTop: "#7d4138", bodyBot: "#2e1112",
-        vein: "#fb7185", rim: "#fda4af",
+        id: "vulcanis", name: "Vulcanis", oreName: "Core Magma",
+        galaxyIndex: 0, sectorIndex: 0, texStyle: "magma",
+        mult: 2.6, starterGrant: 2000, rigScale: 4.0, stageGoals: [1200000, 25000000, 450000000],
+        twistLabel: "Thermal Surge", twistDesc: "Erupts every ~24s for an 8s Magma Surge (2× output & taps!).",
+        bgTop: "#1a0a0c", bgBot: "#2e1214", bodyTop: "#7d4138", bodyBot: "#2e1112", vein: "#fb7185", rim: "#fda4af",
         comboDecay: 17, hasSnow: false, hasVent: true, hasRings: false
       },
       {
-        id: "aurelia",
-        name: "Aurelia",
-        oreName: "Solarite",
-        mult: 4.2,
-        starterGrant: 8000,
-        rigScale: 8.0,
-        stageGoals: [3800000, 90000000, 1800000000],
-        twistLabel: "Ring Harvest",
-        twistDesc: "Golden rings pulse every 12s to deliver an automatic bonus harvest!",
-        bgTop: "#0f101e", bgBot: "#1e1f33",
-        bodyTop: "#c8a464", bodyBot: "#4c3b28",
-        vein: "#34d399", rim: "#fde68a",
+        id: "aurelia", name: "Aurelia", oreName: "Solarite",
+        galaxyIndex: 0, sectorIndex: 0, texStyle: "banded",
+        mult: 4.2, starterGrant: 8000, rigScale: 8.0, stageGoals: [3800000, 90000000, 1800000000],
+        twistLabel: "Ring Harvest", twistDesc: "Golden rings pulse every 12s to deliver an automatic bonus harvest!",
+        bgTop: "#0f101e", bgBot: "#1e1f33", bodyTop: "#c8a464", bodyBot: "#4c3b28", vein: "#34d399", rim: "#fde68a",
         comboDecay: 13, hasSnow: false, hasVent: false, hasRings: true
+      },
+
+      // === GALAXY 1: MILKY FRONTIER · SECTOR 2: OUTER BELT ===
+      {
+        id: "zephyr7", name: "Zephyr-7", oreName: "Storm Alloy",
+        galaxyIndex: 0, sectorIndex: 1, texStyle: "banded",
+        mult: 6.8, starterGrant: 25000, rigScale: 16, stageGoals: [12000000, 320000000, 6800000000],
+        twistLabel: "Ring Harvest", twistDesc: "High-altitude gas bands pulse every 12s for bonus alloy!",
+        bgTop: "#05141a", bgBot: "#0d2834", bodyTop: "#4ea8a6", bodyBot: "#14374a", vein: "#2dd4bf", rim: "#99f6e4",
+        comboDecay: 12, hasSnow: false, hasVent: false, hasRings: true
+      },
+      {
+        id: "obsidian", name: "Obsidian", oreName: "Void Shale",
+        galaxyIndex: 0, sectorIndex: 1, texStyle: "rocky",
+        mult: 11, starterGrant: 80000, rigScale: 32, stageGoals: [40000000, 1100000000, 25000000000],
+        twistLabel: "Dense Crust · Slow Combo", twistDesc: "Heavy basalt holds combo heat longer across every tap.",
+        bgTop: "#0b0816", bgBot: "#1a1330", bodyTop: "#5a4d78", bodyBot: "#1f1930", vein: "#a78bfa", rim: "#ddd6fe",
+        comboDecay: 9, hasSnow: false, hasVent: false, hasRings: false
+      },
+      {
+        id: "helios", name: "Helios Prime", oreName: "Plasma Core",
+        galaxyIndex: 0, sectorIndex: 1, texStyle: "magma",
+        mult: 18, starterGrant: 250000, rigScale: 64, stageGoals: [135000000, 3800000000, 92000000000],
+        twistLabel: "Thermal Surge", twistDesc: "Solar flares erupt every ~24s for an 8s Plasma Surge (2× output!).",
+        bgTop: "#1c1005", bgBot: "#361c08", bodyTop: "#c97a2b", bodyBot: "#4a1c0b", vein: "#fb923c", rim: "#fef08a",
+        comboDecay: 16, hasSnow: false, hasVent: true, hasRings: false
+      },
+      {
+        id: "glacia9", name: "Glacia-9", oreName: "Hyper-Frost",
+        galaxyIndex: 0, sectorIndex: 1, texStyle: "ice",
+        mult: 29, starterGrant: 800000, rigScale: 128, stageGoals: [460000000, 13500000000, 340000000000],
+        twistLabel: "Frost · Ring Harvest", twistDesc: "Frozen ring shards harvest every 12s with supercooled combo decay.",
+        bgTop: "#050f1e", bgBot: "#0c2240", bodyTop: "#93c5fd", bodyBot: "#1e3a8a", vein: "#60a5fa", rim: "#e0f2fe",
+        comboDecay: 8, hasSnow: true, hasVent: false, hasRings: true
+      },
+
+      // === GALAXY 1: MILKY FRONTIER · SECTOR 3: KUIPER EDGE ===
+      {
+        id: "titanis", name: "Titanis", oreName: "Chrono-Ore",
+        galaxyIndex: 0, sectorIndex: 2, texStyle: "rocky",
+        mult: 48, starterGrant: 2500000, rigScale: 256, stageGoals: [1600000000, 48000000000, 1250000000000],
+        twistLabel: "Deep Core Iron", twistDesc: "Ancient metallic megamoon rich with pressurized Chrono-Ore.",
+        bgTop: "#07120f", bgBot: "#112822", bodyTop: "#5c8c7b", bodyBot: "#1b332b", vein: "#34d399", rim: "#a7f3d0",
+        comboDecay: 14, hasSnow: false, hasVent: false, hasRings: false
+      },
+      {
+        id: "cinderfall", name: "Cinderfall", oreName: "Ash Diamond",
+        galaxyIndex: 0, sectorIndex: 2, texStyle: "magma",
+        mult: 80, starterGrant: 8000000, rigScale: 512, stageGoals: [5500000000, 175000000000, 4600000000000],
+        twistLabel: "Thermal Surge", twistDesc: "Diamond-laced calderas burst for 8s surges of 2× production.",
+        bgTop: "#17070c", bgBot: "#2c0d19", bodyTop: "#8c3b52", bodyBot: "#290d16", vein: "#f43f5e", rim: "#fecdd3",
+        comboDecay: 15, hasSnow: false, hasVent: true, hasRings: false
+      },
+      {
+        id: "vespera", name: "Vespera", oreName: "Starlight Ice",
+        galaxyIndex: 0, sectorIndex: 2, texStyle: "ice",
+        mult: 135, starterGrant: 25000000, rigScale: 1024, stageGoals: [19000000000, 630000000000, 17000000000000],
+        twistLabel: "Frost · Slow Combo", twistDesc: "Sub-zero twilight locks tap combos at peak efficiency.",
+        bgTop: "#0c0a1e", bgBot: "#1c173d", bodyTop: "#a5b4fc", bodyBot: "#2e2463", vein: "#c084fc", rim: "#e0e7ff",
+        comboDecay: 7, hasSnow: true, hasVent: false, hasRings: false
+      },
+      {
+        id: "kronos", name: "Kronos", oreName: "Aetherium",
+        galaxyIndex: 0, sectorIndex: 2, texStyle: "banded",
+        mult: 225, starterGrant: 80000000, rigScale: 2048, stageGoals: [68000000000, 2300000000000, 62000000000000],
+        twistLabel: "Ring Harvest · Gateway", twistDesc: "Final world of Milky Frontier! Breach its core to enter Andromeda Reach.",
+        bgTop: "#12091c", bgBot: "#28143d", bodyTop: "#b88be0", bodyBot: "#3a2159", vein: "#fbbf24", rim: "#f5d0fe",
+        comboDecay: 12, hasSnow: false, hasVent: false, hasRings: true
+      },
+
+      // === GALAXY 2: ANDROMEDA REACH · SECTOR 1: VEIL CORE ===
+      {
+        id: "nymera", name: "Nymera", oreName: "Nebula Ore",
+        galaxyIndex: 1, sectorIndex: 0, texStyle: "nebula",
+        mult: 380, starterGrant: 250000000, rigScale: 4096, stageGoals: [240000000000, 8200000000000, 230000000000000],
+        twistLabel: "Nebula Drift", twistDesc: "First world of Andromeda Reach—dense cosmic clouds fuel extraction.",
+        bgTop: "#14071e", bgBot: "#291142", bodyTop: "#c056b6", bodyBot: "#2c1152", vein: "#f472b6", rim: "#f0abfc",
+        comboDecay: 12, hasSnow: false, hasVent: false, hasRings: false
+      },
+      {
+        id: "shardfall", name: "Shardfall", oreName: "Prism Quartz",
+        galaxyIndex: 1, sectorIndex: 0, texStyle: "crystal",
+        mult: 640, starterGrant: 800000000, rigScale: 8192, stageGoals: [860000000000, 30000000000000, 850000000000000],
+        twistLabel: "Crystal Resonance", twistDesc: "Crystalline snow reflects energy for long, rewarding tap streaks.",
+        bgTop: "#041614", bgBot: "#0b2e2a", bodyTop: "#34d399", bodyBot: "#0c3d35", vein: "#22d3ee", rim: "#a7f3d0",
+        comboDecay: 9, hasSnow: true, hasVent: false, hasRings: false
+      },
+      {
+        id: "pyroclast", name: "Pyroclast", oreName: "Solar Flux",
+        galaxyIndex: 1, sectorIndex: 0, texStyle: "magma",
+        mult: 1080, starterGrant: 2500000000, rigScale: 16384, stageGoals: [3.1e12, 110e12, 3.1e15],
+        twistLabel: "Thermal Surge", twistDesc: "Blue-hot star-forge eruptions double all output every ~24s.",
+        bgTop: "#081024", bgBot: "#122147", bodyTop: "#60a5fa", bodyBot: "#1e1b4b", vein: "#38bdf8", rim: "#fef08a",
+        comboDecay: 14, hasSnow: false, hasVent: true, hasRings: false
+      },
+      {
+        id: "aetheris", name: "Aetheris", oreName: "Halo Gold",
+        galaxyIndex: 1, sectorIndex: 0, texStyle: "banded",
+        mult: 1850, starterGrant: 8e9, rigScale: 32768, stageGoals: [11e12, 400e12, 11.5e15],
+        twistLabel: "Ring Harvest", twistDesc: "Luminous pearl-gold rings shower bonus Halo Gold every 12s.",
+        bgTop: "#141008", bgBot: "#2b210e", bodyTop: "#f3e2b0", bodyBot: "#6b5426", vein: "#fbbf24", rim: "#fef9c3",
+        comboDecay: 11, hasSnow: false, hasVent: false, hasRings: true
+      },
+
+      // === GALAXY 2: ANDROMEDA REACH · SECTOR 2: RIFT EXPANSE ===
+      {
+        id: "erebus", name: "Erebus", oreName: "Null Stone",
+        galaxyIndex: 1, sectorIndex: 1, texStyle: "void",
+        mult: 3200, starterGrant: 25e9, rigScale: 65536, stageGoals: [40e12, 1.45e15, 42e15],
+        twistLabel: "Rift Gravity", twistDesc: "Cracked obsidian shell leaks raw dark-space ore across the rift.",
+        bgTop: "#070412", bgBot: "#130929", bodyTop: "#4c1d95", bodyBot: "#0f0721", vein: "#a855f7", rim: "#c4b5fd",
+        comboDecay: 10, hasSnow: false, hasVent: false, hasRings: false
+      },
+      {
+        id: "borealis", name: "Borealis", oreName: "Aurora Ice",
+        galaxyIndex: 1, sectorIndex: 1, texStyle: "ice",
+        mult: 5500, starterGrant: 80e9, rigScale: 131072, stageGoals: [145e12, 5.4e15, 160e15],
+        twistLabel: "Frost · Ring Harvest", twistDesc: "Shimmering aurora rings harvest every 12s in deep glacial calm.",
+        bgTop: "#04161a", bgBot: "#0a2e36", bodyTop: "#5eead4", bodyBot: "#134e4a", vein: "#67e8f9", rim: "#ccfbf1",
+        comboDecay: 7, hasSnow: true, hasVent: false, hasRings: true
+      },
+      {
+        id: "ignisrex", name: "Ignis Rex", oreName: "Hypernova",
+        galaxyIndex: 1, sectorIndex: 1, texStyle: "magma",
+        mult: 9500, starterGrant: 250e9, rigScale: 262144, stageGoals: [540e12, 20e15, 600e15],
+        twistLabel: "Thermal Surge", twistDesc: "Ancient dwarf core erupts relentlessly with 2× Hypernova surges.",
+        bgTop: "#1f0805", bgBot: "#3b1008", bodyTop: "#f97316", bodyBot: "#450a0a", vein: "#facc15", rim: "#fed7aa",
+        comboDecay: 13, hasSnow: false, hasVent: true, hasRings: false
+      },
+      {
+        id: "celestia", name: "Celestia", oreName: "Astral Silk",
+        galaxyIndex: 1, sectorIndex: 1, texStyle: "nebula",
+        mult: 16500, starterGrant: 800e9, rigScale: 524288, stageGoals: [2e15, 76e15, 2.3e18],
+        twistLabel: "Ring Harvest · Gateway", twistDesc: "Final world of Andromeda Reach! Breach to jump to Triangulum Void.",
+        bgTop: "#180818", bgBot: "#311230", bodyTop: "#f9a8d4", bodyBot: "#4a1942", vein: "#2dd4bf", rim: "#fbcfe8",
+        comboDecay: 10, hasSnow: false, hasVent: false, hasRings: true
+      },
+
+      // === GALAXY 3: TRIANGULUM VOID · SECTOR 1: SINGULARITY RIM ===
+      {
+        id: "kaelor", name: "Kaelor", oreName: "Pulse Iron",
+        galaxyIndex: 2, sectorIndex: 0, texStyle: "crystal",
+        mult: 29000, starterGrant: 2.5e12, rigScale: 1048576, stageGoals: [7.4e15, 285e15, 8.8e18],
+        twistLabel: "Electric Crystal", twistDesc: "First bastion of Triangulum Void—charged crystal lattices amplify ore.",
+        bgTop: "#050d21", bgBot: "#0c1d45", bodyTop: "#38bdf8", bodyBot: "#172554", vein: "#818cf8", rim: "#bae6fd",
+        comboDecay: 9, hasSnow: false, hasVent: false, hasRings: false
+      },
+      {
+        id: "sable0", name: "Sable-0", oreName: "Dark Silica",
+        galaxyIndex: 2, sectorIndex: 0, texStyle: "void",
+        mult: 52000, starterGrant: 8e12, rigScale: 2097152, stageGoals: [28e15, 1.1e18, 34e18],
+        twistLabel: "Event Horizon", twistDesc: "Golden gravity seams slice through pure void silica.",
+        bgTop: "#05050a", bgBot: "#110e21", bodyTop: "#3f3856", bodyBot: "#090710", vein: "#fbbf24", rim: "#fde68a",
+        comboDecay: 8, hasSnow: false, hasVent: false, hasRings: false
+      },
+      {
+        id: "solstice", name: "Solstice", oreName: "Crown Ember",
+        galaxyIndex: 2, sectorIndex: 0, texStyle: "magma",
+        mult: 94000, starterGrant: 25e12, rigScale: 4194304, stageGoals: [105e15, 4.2e18, 130e18],
+        twistLabel: "Thermal Surge", twistDesc: "Radiant white-gold core surges continuously with massive output.",
+        bgTop: "#1a1406", bgBot: "#33250b", bodyTop: "#fde68a", bodyBot: "#713f12", vein: "#fb923c", rim: "#ffffff",
+        comboDecay: 11, hasSnow: false, hasVent: true, hasRings: false
+      },
+      {
+        id: "omegaprime", name: "Omega Prime", oreName: "Genesis Core",
+        galaxyIndex: 2, sectorIndex: 0, texStyle: "nebula",
+        mult: 175000, starterGrant: 80e12, rigScale: 8388608, stageGoals: [400e15, 16e18, 520e18],
+        twistLabel: "Apex Ring · Finale", twistDesc: "The final world of the Triangulum Void! Harvest Genesis Core to conquer the universe.",
+        bgTop: "#0a0418", bgBot: "#1f0a38", bodyTop: "#e879f9", bodyBot: "#1e1b4b", vein: "#34d399", rim: "#fef08a",
+        comboDecay: 7, hasSnow: true, hasVent: false, hasRings: true
       }
     ];
 
@@ -590,7 +751,43 @@
     }
 
     function getActivePlanet() {
-      return PLANETS[Math.min(state.planetIndex, PLANETS.length - 1)];
+      return PLANETS[Math.min(Math.max(0, state.planetIndex), PLANETS.length - 1)];
+    }
+
+    function getGalaxy(planet = getActivePlanet()) {
+      return GALAXIES[planet.galaxyIndex || 0] || GALAXIES[0];
+    }
+
+    function getSectorName(planet = getActivePlanet()) {
+      const g = getGalaxy(planet);
+      return g.sectors[planet.sectorIndex || 0] || g.sectors[0];
+    }
+
+    function getSectorPlanets(gIdx, sIdx) {
+      return PLANETS.map((p, idx) => ({ p, idx }))
+        .filter(({ p }) => (p.galaxyIndex || 0) === gIdx && (p.sectorIndex || 0) === sIdx);
+    }
+
+    function getPlanetStrata(planet = getActivePlanet()) {
+      if (PLANET_STRATA[planet.id]) return PLANET_STRATA[planet.id];
+      const cloudMap = {
+        ice: "rgba(224, 242, 254, 0.16)",
+        magma: "rgba(254, 215, 170, 0.09)",
+        banded: "rgba(254, 243, 199, 0.14)",
+        nebula: "rgba(245, 208, 254, 0.14)",
+        crystal: "rgba(186, 230, 253, 0.12)",
+        void: "rgba(167, 139, 250, 0.10)"
+      };
+      return {
+        crust: planet.bodyTop,
+        rock: planet.bodyBot,
+        mantle: planet.bodyBot,
+        deep: planet.bgBot,
+        vein: planet.vein,
+        core: planet.rim,
+        coreMid: planet.vein,
+        cloud: cloudMap[planet.texStyle] || "rgba(226, 232, 240, 0.11)"
+      };
     }
 
     function hasSkill(id) {
@@ -880,7 +1077,7 @@
     function formatNum(n) {
       if (!isFinite(n)) return "0";
       if (n < 1000) return Math.floor(n).toString();
-      const units = ["K", "M", "B", "T", "Qa", "Qi"];
+      const units = ["K", "M", "B", "T", "Qa", "Qi", "Sx", "Sp", "Oc", "No", "Dc", "Ud", "Dd"];
       let u = -1, val = n;
       while (val >= 1000 && u < units.length - 1) { val /= 1000; u++; }
       return val >= 100 ? val.toFixed(0) + units[u] : val >= 10 ? val.toFixed(1) + units[u] : val.toFixed(2) + units[u];
@@ -989,6 +1186,50 @@
       state.totalSkillPoints += count;
     }
 
+    function launchIntoPlanet(nextIdx) {
+      const nextPlanet = PLANETS[nextIdx];
+      const grant = getStarterGrant(nextPlanet);
+      state.planetIndex = nextIdx;
+      state.stage = 1;
+      state.credits = grant;
+      state.planetEarned = 0;
+      state.rigs = getStartingRigs();
+      state.upgrades = {};
+      comboEnergy = 0;
+      overdriveTimer = 0;
+      overdriveCooldown = 0;
+      ringPulseTimer = 12;
+      autoLaserTimer = getAutoLaserInterval();
+      return { nextPlanet, grant };
+    }
+
+    function travelToNextWorld() {
+      const planet = getActivePlanet();
+      const nextIdx = state.planetIndex + 1;
+      if (!state.completedPlanets[planet.id] || nextIdx >= PLANETS.length) return;
+      const prevG = planet.galaxyIndex || 0;
+      const prevS = planet.sectorIndex || 0;
+      const { nextPlanet, grant } = launchIntoPlanet(nextIdx);
+      const nextG = nextPlanet.galaxyIndex || 0;
+      const nextS = nextPlanet.sectorIndex || 0;
+      warpFlash = 1;
+      sfxVictory();
+      const heading = nextG > prevG
+        ? `Entering ${getGalaxy(nextPlanet).name}!`
+        : (nextS > prevS ? `Entering ${getSectorName(nextPlanet)}!` : `Arrived at ${nextPlanet.name}!`);
+      showModal(
+        nextG > prevG ? "🌌" : "🚀",
+        heading,
+        `Launching fresh to ${nextPlanet.name} (${nextPlanet.twistLabel}). Your Skill Tree and Dark Matter come with you!`,
+        `${getGalaxy(nextPlanet).name} · ${getSectorName(nextPlanet)}`,
+        `Credits reset for the new world · Starter grant: ${formatNum(grant)} CR`
+      );
+      saveState();
+      renderPlanetBar(true);
+      updateHud();
+      renderTabContent();
+    }
+
     function claimCurrentGoal() {
       const goal = getCurrentGoal();
       if (!goal.ready) return;
@@ -1006,7 +1247,7 @@
         modalArgs = [
           "🌳",
           "Mastery Stage Complete!",
-          "Your colony pushed past Aurelia's frontier. Spend your Skill Point in the Skills tab!",
+          `Your colony pushed past ${planet.name}'s frontier. Spend your Skill Point in the Skills tab!`,
           `+1 Skill Point (${state.skillPoints} SP available)`
         ];
         triggerDrillAnimation({
@@ -1045,44 +1286,65 @@
           onDone: () => showModal(...modalArgs)
         });
       } else {
-        // PLANET COMPLETE -> +2 Skill Points + Fresh Launch (NO credit carryover!)
+        // PLANET COMPLETE -> +2 SP + Sector/Galaxy bonuses + Fresh Launch (NO credit carryover!)
         state.completedPlanets[planet.id] = true;
         state.stats.stagesCleared += 1;
-        awardSkillPoints(2);
+        let spEarned = 2;
 
         const nextIdx = state.planetIndex + 1;
         const hasNext = nextIdx < PLANETS.length;
+        const prevG = planet.galaxyIndex || 0;
+        const prevS = planet.sectorIndex || 0;
         sfxVictory();
         spawnShockwave(layout.cx, layout.cy, planet.rim, 3);
 
         if (hasNext) {
-          const nextPlanet = PLANETS[nextIdx];
-          const grant = getStarterGrant(nextPlanet);
-          state.planetIndex = nextIdx;
-          state.stage = 1;
-          state.credits = grant;
-          state.planetEarned = 0;
-          state.rigs = getStartingRigs();
-          state.upgrades = {};
-          comboEnergy = 0;
-          overdriveTimer = 0;
-          overdriveCooldown = 0;
-          ringPulseTimer = 12;
-          autoLaserTimer = getAutoLaserInterval();
+          const nextG = PLANETS[nextIdx].galaxyIndex || 0;
+          const nextS = PLANETS[nextIdx].sectorIndex || 0;
+          const newGalaxy = nextG > prevG;
+          const newSector = !newGalaxy && nextS > prevS;
+          if (newGalaxy) spEarned += 5;
+          else if (newSector) spEarned += 3;
+          awardSkillPoints(spEarned);
 
-          modalArgs = [
-            "🪐",
-            `${planet.name} Completed!`,
-            `Core breached! Launching fresh to ${nextPlanet.name} (${nextPlanet.twistLabel}). Spend your new Skill Points to customize your build!`,
-            `+2 Skill Points (${state.skillPoints} SP available)`,
-            `Credits reset for the new world · Starter grant: ${formatNum(grant)} CR`
-          ];
+          const { nextPlanet, grant } = launchIntoPlanet(nextIdx);
+          const nextGalaxy = getGalaxy(nextPlanet);
+          const nextSectorName = getSectorName(nextPlanet);
+
+          if (newGalaxy) {
+            modalArgs = [
+              "🌌",
+              `${getGalaxy(planet).name} Conquered!`,
+              `Hyper-jump complete! Welcome to a brand-new galaxy: ${nextGalaxy.name} (${nextSectorName}). First stop: ${nextPlanet.name} (${nextPlanet.twistLabel}).`,
+              `+${spEarned} Skill Points (${state.skillPoints} SP available)`,
+              `Galaxy Clear Bonus included · Starter grant: ${formatNum(grant)} CR`
+            ];
+          } else if (newSector) {
+            modalArgs = [
+              "🚀",
+              `Sector Cleared: ${getSectorName(planet)}!`,
+              `Traveling deeper into ${nextGalaxy.name} → ${nextSectorName}! Landing fresh on ${nextPlanet.name} (${nextPlanet.twistLabel}).`,
+              `+${spEarned} Skill Points (${state.skillPoints} SP available)`,
+              `Sector Clear Bonus included · Starter grant: ${formatNum(grant)} CR`
+            ];
+          } else {
+            modalArgs = [
+              "🪐",
+              `${planet.name} Completed!`,
+              `Core breached! Launching fresh to ${nextPlanet.name} (${nextPlanet.twistLabel}). Spend your new Skill Points to customize your build!`,
+              `+${spEarned} Skill Points (${state.skillPoints} SP available)`,
+              `Credits reset for the new world · Starter grant: ${formatNum(grant)} CR`
+            ];
+          }
+
           triggerDrillAnimation({
             fromDepth: prevDepth,
             toDepth: 1.02,
-            duration: 2.25,
-            banner: `${planet.name.toUpperCase()} CORE BREACHED!`,
-            color: planet.rim,
+            duration: newGalaxy ? 2.6 : (newSector ? 2.4 : 2.25),
+            banner: newGalaxy
+              ? "GALAXY GATEWAY BREACHED!"
+              : (newSector ? "SECTOR CLEARED! WARPING..." : `${planet.name.toUpperCase()} CORE BREACHED!`),
+            color: newGalaxy ? "#c084fc" : planet.rim,
             planetOverride: planet,
             flashOnEnd: true,
             onDone: () => {
@@ -1093,21 +1355,22 @@
             }
           });
         } else {
-          // Completed all 4 worlds!
+          // Completed all 24 worlds across all 3 galaxies!
           state.stage = 4;
           state.cyclesCompleted += 1;
-          awardSkillPoints(2); // Extra +2 SP for full system clear!
+          spEarned += 4;
+          awardSkillPoints(spEarned);
           modalArgs = [
             "👑",
-            "Kepler System Conquered!",
-            "You cleared all 4 worlds! Keep pushing Mastery stages or launch a New Cycle in Skills.",
-            `+4 Skill Points (${state.skillPoints} SP available)`
+            "Universe Conquered!",
+            "You cleared all 24 worlds across 3 galaxies! Keep pushing Mastery stages on Omega Prime, condense Dark Matter, or launch a New Cycle in Skills.",
+            `+${spEarned} Skill Points (${state.skillPoints} SP available)`
           ];
           triggerDrillAnimation({
             fromDepth: prevDepth,
             toDepth: 1.02,
-            duration: 2.4,
-            banner: "SYSTEM CORE BREACHED!",
+            duration: 2.6,
+            banner: "OMEGA CORE BREACHED!",
             color: "#fde047",
             planetOverride: planet,
             flashOnEnd: true,
@@ -1155,17 +1418,18 @@
     }
 
     function startNewCycle() {
-      if (!state.completedPlanets["aurelia"]) {
-        showToast("Complete Aurelia first to start a new cycle!");
+      if (!state.completedPlanets["omegaprime"]) {
+        showToast("Complete Omega Prime to start a new universe cycle!");
         return;
       }
-      awardSkillPoints(2);
+      awardSkillPoints(5);
       state.planetIndex = 0;
       state.stage = 1;
       state.credits = 0;
       state.planetEarned = 0;
       state.rigs = getStartingRigs();
       state.upgrades = {};
+      state.completedPlanets = {};
       comboEnergy = 0;
       overdriveTimer = 0;
       overdriveCooldown = 0;
@@ -1174,9 +1438,9 @@
       sfxVictory();
       showModal(
         "🚀",
-        "New System Cycle!",
-        "You keep your entire Skill Tree and all Skill Points. Replay from Kepler-9 stronger than ever!",
-        `+2 Bonus Skill Points (${state.skillPoints} SP available)`
+        "New Universe Cycle!",
+        "You keep your entire Skill Tree, Dark Matter, and upgrades. Replay all 24 worlds across 3 galaxies stronger than ever!",
+        `+5 Bonus Skill Points (${state.skillPoints} SP available)`
       );
       saveState();
       renderPlanetBar(true);
@@ -1412,6 +1676,15 @@
     }
 
     const planetTexCache = {};
+    function hashSeed(str) {
+      let h = 2166136261 >>> 0;
+      for (let i = 0; i < str.length; i++) {
+        h ^= str.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return h >>> 0;
+    }
+
     function getPlanetTexture(planet) {
       if (planetTexCache[planet.id]) return planetTexCache[planet.id];
       const W = 512, H = 256;
@@ -1422,29 +1695,34 @@
 
       const drawWrap = (x, fn) => {
         fn(x);
-        if (x < 110) fn(x + W);
-        if (x > W - 110) fn(x - W);
+        if (x < 120) fn(x + W);
+        if (x > W - 120) fn(x - W);
       };
 
       const seedMap = { kepler9: 101, cryo4: 202, vulcanis: 303, aurelia: 404 };
-      const rng = mulberry32(seedMap[planet.id] || 77);
+      const rng = mulberry32(seedMap[planet.id] || hashSeed(planet.id));
+      const style = planet.texStyle || (planet.hasRings ? "banded" : (planet.hasSnow ? "ice" : (planet.hasVent ? "magma" : "rocky")));
 
-      if (planet.id === "aurelia") {
-        // Rich banded gas/crystalline world with swirling storm eye & Solarite arcs
-        const bands = [
-          { y: 0.00, h: 0.14, c: "#8a6d3f" },
-          { y: 0.12, h: 0.12, c: "#e6c785" },
-          { y: 0.22, h: 0.10, c: "#b58442" },
-          { y: 0.30, h: 0.14, c: "#f5e3b3" },
-          { y: 0.42, h: 0.12, c: "#6b502a" },
-          { y: 0.52, h: 0.13, c: "#2f9e7e" },
-          { y: 0.63, h: 0.11, c: "#d9b46e" },
-          { y: 0.72, h: 0.13, c: "#9a743a" },
-          { y: 0.83, h: 0.19, c: "#5e4624" }
-        ];
+      if (style === "banded") {
+        // Rich banded gas/crystalline world with swirling storm eye & shimmering streaks
+        const bands = planet.id === "aurelia"
+          ? [
+              { y: 0.00, h: 0.14, c: "#8a6d3f" }, { y: 0.12, h: 0.12, c: "#e6c785" },
+              { y: 0.22, h: 0.10, c: "#b58442" }, { y: 0.30, h: 0.14, c: "#f5e3b3" },
+              { y: 0.42, h: 0.12, c: "#6b502a" }, { y: 0.52, h: 0.13, c: "#2f9e7e" },
+              { y: 0.63, h: 0.11, c: "#d9b46e" }, { y: 0.72, h: 0.13, c: "#9a743a" },
+              { y: 0.83, h: 0.19, c: "#5e4624" }
+            ]
+          : [
+              { y: 0.00, h: 0.14, c: planet.bodyBot }, { y: 0.12, h: 0.12, c: planet.bodyTop },
+              { y: 0.22, h: 0.10, c: planet.rim },     { y: 0.30, h: 0.14, c: planet.bodyTop },
+              { y: 0.42, h: 0.12, c: planet.bodyBot }, { y: 0.52, h: 0.13, c: planet.vein },
+              { y: 0.63, h: 0.11, c: planet.bodyTop }, { y: 0.72, h: 0.13, c: planet.rim },
+              { y: 0.83, h: 0.19, c: planet.bodyBot }
+            ];
         bands.forEach((b) => {
           octx.fillStyle = b.c;
-          octx.globalAlpha = 0.58;
+          octx.globalAlpha = 0.52;
           octx.beginPath();
           octx.moveTo(0, b.y * H);
           for (let x = 0; x <= W; x += 16) {
@@ -1460,92 +1738,66 @@
         });
         octx.globalAlpha = 1;
 
-        // Great golden-emerald storm oval
-        drawWrap(W * 0.62, (sx) => {
-          const sg = octx.createRadialGradient(sx, H * 0.56, 3, sx, H * 0.56, 36);
-          sg.addColorStop(0, "rgba(254, 249, 195, 0.78)");
-          sg.addColorStop(0.45, "rgba(52, 211, 153, 0.60)");
-          sg.addColorStop(0.8, "rgba(180, 120, 48, 0.35)");
-          sg.addColorStop(1, "rgba(180, 120, 48, 0)");
+        drawWrap(W * (0.45 + rng() * 0.25), (sx) => {
+          const sy = H * (0.48 + rng() * 0.14);
+          const sg = octx.createRadialGradient(sx, sy, 3, sx, sy, 36);
+          sg.addColorStop(0, planet.rim + "cc");
+          sg.addColorStop(0.45, planet.vein + "99");
+          sg.addColorStop(0.8, planet.bodyBot + "55");
+          sg.addColorStop(1, "rgba(0,0,0,0)");
           octx.fillStyle = sg;
           octx.beginPath();
-          octx.ellipse(sx, H * 0.56, 40, 17, -0.06, 0, Math.PI * 2);
+          octx.ellipse(sx, sy, 40, 17, -0.06, 0, Math.PI * 2);
           octx.fill();
-          octx.strokeStyle = "rgba(254, 243, 199, 0.35)";
+          octx.strokeStyle = "rgba(255, 255, 255, 0.30)";
           octx.lineWidth = 1.6;
           octx.beginPath();
-          octx.ellipse(sx, H * 0.56, 26, 10, -0.06, 0, Math.PI * 2);
+          octx.ellipse(sx, sy, 26, 10, -0.06, 0, Math.PI * 2);
           octx.stroke();
         });
 
-        // Subtle luminous Solarite dust streaks
         for (let i = 0; i < 42; i++) {
           const x = rng() * W;
           const y = (0.12 + rng() * 0.76) * H;
           const len = 18 + rng() * 52;
-          octx.strokeStyle = i % 3 === 0 ? "rgba(110, 231, 183, 0.32)" : "rgba(254, 243, 199, 0.28)";
+          octx.strokeStyle = i % 3 === 0 ? planet.vein + "55" : planet.rim + "48";
           octx.lineWidth = 1 + rng() * 2;
           drawWrap(x, (wx) => {
-            octx.beginPath();
-            octx.moveTo(wx, y);
-            octx.lineTo(wx + len, y + (rng() - 0.5) * 4);
-            octx.stroke();
+            octx.beginPath(); octx.moveTo(wx, y); octx.lineTo(wx + len, y + (rng() - 0.5) * 4); octx.stroke();
           });
         }
-      } else if (planet.id === "cryo4") {
-        // Glacial ice plateaus & sweeping frost currents
+      } else if (style === "ice") {
         for (let i = 0; i < 24; i++) {
-          const x = rng() * W;
-          const y = rng() * H;
-          const rx = 26 + rng() * 56;
-          const ry = 12 + rng() * 26;
-          const shade = i % 3 === 0 ? "rgba(186, 230, 253, 0.24)" : (i % 2 === 0 ? "rgba(12, 74, 110, 0.28)" : "rgba(56, 189, 248, 0.16)");
-          octx.fillStyle = shade;
+          const x = rng() * W, y = rng() * H;
+          const rx = 26 + rng() * 56, ry = 12 + rng() * 26;
+          octx.fillStyle = i % 3 === 0 ? planet.rim + "40" : (i % 2 === 0 ? planet.bodyBot + "55" : planet.vein + "2e");
           drawWrap(x, (wx) => {
-            octx.beginPath();
-            octx.ellipse(wx, y, rx, ry, (rng() - 0.5) * 0.5, 0, Math.PI * 2);
-            octx.fill();
+            octx.beginPath(); octx.ellipse(wx, y, rx, ry, (rng() - 0.5) * 0.5, 0, Math.PI * 2); octx.fill();
           });
         }
-
-        // Frosted polar ice caps
         const topCap = octx.createLinearGradient(0, 0, 0, H * 0.22);
-        topCap.addColorStop(0, "rgba(240, 249, 255, 0.65)");
-        topCap.addColorStop(1, "rgba(240, 249, 255, 0)");
+        topCap.addColorStop(0, "rgba(240, 249, 255, 0.65)"); topCap.addColorStop(1, "rgba(240, 249, 255, 0)");
         octx.fillStyle = topCap; octx.fillRect(0, 0, W, H * 0.22);
-
         const botCap = octx.createLinearGradient(0, H, 0, H * 0.78);
-        botCap.addColorStop(0, "rgba(224, 242, 254, 0.62)");
-        botCap.addColorStop(1, "rgba(224, 242, 254, 0)");
+        botCap.addColorStop(0, "rgba(224, 242, 254, 0.62)"); botCap.addColorStop(1, "rgba(224, 242, 254, 0)");
         octx.fillStyle = botCap; octx.fillRect(0, H * 0.78, W, H * 0.22);
 
-        // Deep glacial crevasse network & glowing cyan cryo-rivers
         for (let i = 0; i < 18; i++) {
-          let x = rng() * W;
-          let y = (0.14 + rng() * 0.72) * H;
+          let x = rng() * W, y = (0.14 + rng() * 0.72) * H;
           const pts = [[x, y]];
-          for (let s = 0; s < 5; s++) {
-            x += (rng() - 0.35) * 34;
-            y += (rng() - 0.5) * 26;
-            pts.push([x, Math.max(12, Math.min(H - 12, y))]);
-          }
+          for (let s = 0; s < 5; s++) { x += (rng() - 0.35) * 34; y += (rng() - 0.5) * 26; pts.push([x, Math.max(12, Math.min(H - 12, y))]); }
           const isGlow = i % 3 === 0;
-          octx.strokeStyle = isGlow ? "rgba(125, 211, 252, 0.65)" : "rgba(12, 42, 66, 0.45)";
+          octx.strokeStyle = isGlow ? planet.vein + "bb" : "rgba(10, 32, 52, 0.45)";
           octx.lineWidth = isGlow ? 2.2 : 1.5;
           drawWrap(pts[0][0], (baseX) => {
             const dx = baseX - pts[0][0];
-            octx.beginPath();
-            octx.moveTo(pts[0][0] + dx, pts[0][1]);
+            octx.beginPath(); octx.moveTo(pts[0][0] + dx, pts[0][1]);
             for (let k = 1; k < pts.length; k++) octx.lineTo(pts[k][0] + dx, pts[k][1]);
             octx.stroke();
           });
         }
-
-        // Sharp crystalline ice craters
         for (let i = 0; i < 16; i++) {
-          const x = rng() * W;
-          const y = (0.14 + rng() * 0.72) * H;
-          const r = 6 + rng() * 14;
+          const x = rng() * W, y = (0.14 + rng() * 0.72) * H, r = 6 + rng() * 14;
           drawWrap(x, (wx) => {
             octx.fillStyle = "rgba(8, 35, 58, 0.28)";
             octx.beginPath(); octx.arc(wx, y, r, 0, Math.PI * 2); octx.fill();
@@ -1554,96 +1806,137 @@
             octx.beginPath(); octx.arc(wx - 1, y - 1, r, Math.PI * 0.9, Math.PI * 1.9); octx.stroke();
           });
         }
-      } else if (planet.id === "vulcanis") {
-        // Dark obsidian basalt plates
+      } else if (style === "magma") {
         for (let i = 0; i < 28; i++) {
-          const x = rng() * W;
-          const y = rng() * H;
-          const rx = 20 + rng() * 44;
-          const ry = 14 + rng() * 30;
-          octx.fillStyle = i % 2 === 0 ? "rgba(30, 12, 14, 0.42)" : "rgba(120, 48, 38, 0.24)";
+          const x = rng() * W, y = rng() * H;
+          const rx = 20 + rng() * 44, ry = 14 + rng() * 30;
+          octx.fillStyle = i % 2 === 0 ? "rgba(20, 8, 10, 0.42)" : planet.bodyTop + "44";
           drawWrap(x, (wx) => {
-            octx.beginPath();
-            octx.ellipse(wx, y, rx, ry, (rng() - 0.5) * 0.9, 0, Math.PI * 2);
-            octx.fill();
+            octx.beginPath(); octx.ellipse(wx, y, rx, ry, (rng() - 0.5) * 0.9, 0, Math.PI * 2); octx.fill();
           });
         }
-
-        // Branching glowing magma rivers
         for (let i = 0; i < 16; i++) {
-          let x = rng() * W;
-          let y = (0.12 + rng() * 0.76) * H;
+          let x = rng() * W, y = (0.12 + rng() * 0.76) * H;
           const pts = [[x, y]];
-          for (let s = 0; s < 5; s++) {
-            x += (rng() - 0.3) * 38;
-            y += (rng() - 0.5) * 28;
-            pts.push([x, Math.max(10, Math.min(H - 10, y))]);
-          }
+          for (let s = 0; s < 5; s++) { x += (rng() - 0.3) * 38; y += (rng() - 0.5) * 28; pts.push([x, Math.max(10, Math.min(H - 10, y))]); }
           drawWrap(pts[0][0], (baseX) => {
             const dx = baseX - pts[0][0];
-            octx.strokeStyle = "rgba(249, 115, 22, 0.55)";
-            octx.lineWidth = 5;
-            octx.lineCap = "round";
-            octx.beginPath();
-            octx.moveTo(pts[0][0] + dx, pts[0][1]);
+            octx.strokeStyle = planet.vein + "99"; octx.lineWidth = 5; octx.lineCap = "round";
+            octx.beginPath(); octx.moveTo(pts[0][0] + dx, pts[0][1]);
             for (let k = 1; k < pts.length; k++) octx.lineTo(pts[k][0] + dx, pts[k][1]);
             octx.stroke();
-
-            octx.strokeStyle = "rgba(254, 240, 138, 0.85)";
-            octx.lineWidth = 1.6;
-            octx.beginPath();
-            octx.moveTo(pts[0][0] + dx, pts[0][1]);
+            octx.strokeStyle = planet.rim + "e6"; octx.lineWidth = 1.6;
+            octx.beginPath(); octx.moveTo(pts[0][0] + dx, pts[0][1]);
             for (let k = 1; k < pts.length; k++) octx.lineTo(pts[k][0] + dx, pts[k][1]);
             octx.stroke();
           });
         }
-
-        // Volcanic calderas
         for (let i = 0; i < 12; i++) {
-          const x = rng() * W;
-          const y = (0.16 + rng() * 0.68) * H;
-          const r = 7 + rng() * 14;
+          const x = rng() * W, y = (0.16 + rng() * 0.68) * H, r = 7 + rng() * 14;
           drawWrap(x, (wx) => {
-            octx.fillStyle = "rgba(24, 9, 10, 0.58)";
+            octx.fillStyle = "rgba(18, 8, 10, 0.56)";
             octx.beginPath(); octx.arc(wx, y, r, 0, Math.PI * 2); octx.fill();
             const cg = octx.createRadialGradient(wx, y, 0.5, wx, y, r * 0.62);
-            cg.addColorStop(0, "rgba(254, 240, 138, 0.92)");
-            cg.addColorStop(0.5, "rgba(249, 115, 22, 0.72)");
-            cg.addColorStop(1, "rgba(185, 28, 28, 0)");
-            octx.fillStyle = cg;
-            octx.beginPath(); octx.arc(wx, y, r * 0.62, 0, Math.PI * 2); octx.fill();
+            cg.addColorStop(0, planet.rim); cg.addColorStop(0.5, planet.vein + "bb"); cg.addColorStop(1, "rgba(0,0,0,0)");
+            octx.fillStyle = cg; octx.beginPath(); octx.arc(wx, y, r * 0.62, 0, Math.PI * 2); octx.fill();
+          });
+        }
+      } else if (style === "crystal") {
+        // Faceted prismatic crystalline plates + luminous seams
+        for (let i = 0; i < 34; i++) {
+          const cx = rng() * W, cy = rng() * H;
+          const r = 16 + rng() * 34;
+          const sides = 4 + Math.floor(rng() * 3);
+          const rot = rng() * Math.PI;
+          octx.fillStyle = i % 3 === 0 ? planet.rim + "36" : (i % 2 === 0 ? planet.vein + "2e" : planet.bodyBot + "55");
+          octx.strokeStyle = i % 2 === 0 ? planet.rim + "66" : planet.vein + "55";
+          octx.lineWidth = 1.2;
+          drawWrap(cx, (wx) => {
+            octx.beginPath();
+            for (let k = 0; k < sides; k++) {
+              const a = rot + (k * Math.PI * 2) / sides;
+              const px = wx + Math.cos(a) * r, py = cy + Math.sin(a) * r * 0.78;
+              if (k === 0) octx.moveTo(px, py); else octx.lineTo(px, py);
+            }
+            octx.closePath(); octx.fill(); octx.stroke();
+          });
+        }
+        for (let i = 0; i < 45; i++) {
+          const sx = rng() * W, sy = rng() * H;
+          octx.fillStyle = i % 2 === 0 ? "#ffffffcc" : planet.rim;
+          octx.beginPath(); octx.arc(sx, sy, 1 + rng() * 1.8, 0, Math.PI * 2); octx.fill();
+        }
+      } else if (style === "nebula") {
+        // Swirling cosmic nebula clouds, spiral ribbons & embedded starlight
+        for (let i = 0; i < 24; i++) {
+          const nx = rng() * W, ny = (0.08 + rng() * 0.84) * H;
+          const nr = 32 + rng() * 58;
+          const col = i % 3 === 0 ? planet.vein : (i % 2 === 0 ? planet.bodyTop : planet.rim);
+          drawWrap(nx, (wx) => {
+            const ng = octx.createRadialGradient(wx, ny, 4, wx, ny, nr);
+            ng.addColorStop(0, col + "66"); ng.addColorStop(0.6, col + "22"); ng.addColorStop(1, "rgba(0,0,0,0)");
+            octx.fillStyle = ng; octx.beginPath(); octx.arc(wx, ny, nr, 0, Math.PI * 2); octx.fill();
+          });
+        }
+        for (let i = 0; i < 10; i++) {
+          const y0 = (0.14 + rng() * 0.72) * H;
+          octx.strokeStyle = i % 2 === 0 ? planet.rim + "66" : planet.vein + "66";
+          octx.lineWidth = 3 + rng() * 4;
+          octx.beginPath();
+          for (let x = 0; x <= W; x += 16) {
+            const y = y0 + Math.sin((x / W) * Math.PI * 2 + i * 1.3) * (12 + (i % 3) * 6);
+            if (x === 0) octx.moveTo(x, y); else octx.lineTo(x, y);
+          }
+          octx.stroke();
+        }
+        for (let i = 0; i < 70; i++) {
+          octx.fillStyle = i % 3 === 0 ? "#ffffff" : planet.rim;
+          octx.globalAlpha = 0.35 + rng() * 0.6;
+          octx.beginPath(); octx.arc(rng() * W, rng() * H, 0.8 + rng() * 1.6, 0, Math.PI * 2); octx.fill();
+        }
+        octx.globalAlpha = 1;
+      } else if (style === "void") {
+        // Ultra-dark obsidian shell torn open by radiant singularity fissures
+        for (let i = 0; i < 24; i++) {
+          const x = rng() * W, y = rng() * H;
+          const rx = 24 + rng() * 46, ry = 16 + rng() * 32;
+          octx.fillStyle = i % 2 === 0 ? "rgba(6, 4, 14, 0.62)" : planet.bodyTop + "38";
+          drawWrap(x, (wx) => {
+            octx.beginPath(); octx.ellipse(wx, y, rx, ry, (rng() - 0.5) * 0.8, 0, Math.PI * 2); octx.fill();
+          });
+        }
+        for (let i = 0; i < 16; i++) {
+          let x = rng() * W, y = (0.10 + rng() * 0.80) * H;
+          const pts = [[x, y]];
+          for (let s = 0; s < 5; s++) { x += (rng() - 0.35) * 42; y += (rng() - 0.5) * 32; pts.push([x, Math.max(8, Math.min(H - 8, y))]); }
+          drawWrap(pts[0][0], (baseX) => {
+            const dx = baseX - pts[0][0];
+            octx.strokeStyle = planet.vein + "66"; octx.lineWidth = 6; octx.lineCap = "round";
+            octx.beginPath(); octx.moveTo(pts[0][0] + dx, pts[0][1]);
+            for (let k = 1; k < pts.length; k++) octx.lineTo(pts[k][0] + dx, pts[k][1]);
+            octx.stroke();
+            octx.strokeStyle = planet.rim + "ee"; octx.lineWidth = 1.6;
+            octx.beginPath(); octx.moveTo(pts[0][0] + dx, pts[0][1]);
+            for (let k = 1; k < pts.length; k++) octx.lineTo(pts[k][0] + dx, pts[k][1]);
+            octx.stroke();
           });
         }
       } else {
-        // Kepler-9: Rich rocky highlands, basalt maria, iron canyons & multi-ring craters
+        // Rocky cratered highlands (Kepler-9, Obsidian, Titanis, etc.)
         for (let i = 0; i < 28; i++) {
-          const x = rng() * W;
-          const y = rng() * H;
-          const rx = 24 + rng() * 54;
-          const ry = 16 + rng() * 34;
-          octx.fillStyle = i % 3 === 0
-            ? "rgba(28, 38, 52, 0.36)"
-            : (i % 2 === 0 ? "rgba(148, 163, 184, 0.16)" : "rgba(180, 120, 68, 0.16)");
+          const x = rng() * W, y = rng() * H;
+          const rx = 24 + rng() * 54, ry = 16 + rng() * 34;
+          octx.fillStyle = i % 3 === 0 ? "rgba(28, 38, 52, 0.36)" : (i % 2 === 0 ? "rgba(148, 163, 184, 0.16)" : planet.vein + "28");
           drawWrap(x, (wx) => {
-            octx.beginPath();
-            octx.ellipse(wx, y, rx, ry, (rng() - 0.5) * 0.6, 0, Math.PI * 2);
-            octx.fill();
+            octx.beginPath(); octx.ellipse(wx, y, rx, ry, (rng() - 0.5) * 0.6, 0, Math.PI * 2); octx.fill();
           });
         }
-
-        // Fine regolith speckles
         for (let i = 0; i < 160; i++) {
-          const x = rng() * W;
-          const y = rng() * H;
           octx.fillStyle = i % 2 === 0 ? "rgba(255, 255, 255, 0.08)" : "rgba(0, 0, 0, 0.12)";
-          octx.fillRect(x, y, 1.5 + rng() * 2, 1.5 + rng() * 2);
+          octx.fillRect(rng() * W, rng() * H, 1.5 + rng() * 2, 1.5 + rng() * 2);
         }
-
-        // Detailed multi-ring craters (outer ejecta rim + bowl + inner lit crescent)
         for (let i = 0; i < 20; i++) {
-          const x = rng() * W;
-          const y = (0.12 + rng() * 0.76) * H;
-          const r = 6 + rng() * 18;
+          const x = rng() * W, y = (0.12 + rng() * 0.76) * H, r = 6 + rng() * 18;
           drawWrap(x, (wx) => {
             octx.fillStyle = "rgba(148, 163, 184, 0.14)";
             octx.beginPath(); octx.arc(wx, y, r * 1.24, 0, Math.PI * 2); octx.fill();
@@ -1656,31 +1949,18 @@
             octx.beginPath(); octx.arc(wx + 1, y + 1, r * 0.94, -0.15, Math.PI * 0.85); octx.stroke();
           });
         }
-
-        // Glowing amber iron-ore vein fissures
         for (let i = 0; i < 12; i++) {
-          let x = rng() * W;
-          let y = (0.18 + rng() * 0.64) * H;
+          let x = rng() * W, y = (0.18 + rng() * 0.64) * H;
           const pts = [[x, y]];
-          for (let s = 0; s < 4; s++) {
-            x += (rng() - 0.35) * 32;
-            y += (rng() - 0.5) * 24;
-            pts.push([x, Math.max(14, Math.min(H - 14, y))]);
-          }
+          for (let s = 0; s < 4; s++) { x += (rng() - 0.35) * 32; y += (rng() - 0.5) * 24; pts.push([x, Math.max(14, Math.min(H - 14, y))]); }
           drawWrap(pts[0][0], (baseX) => {
             const dx = baseX - pts[0][0];
-            octx.strokeStyle = "rgba(245, 158, 11, 0.55)";
-            octx.lineWidth = 2.6;
-            octx.lineCap = "round";
-            octx.beginPath();
-            octx.moveTo(pts[0][0] + dx, pts[0][1]);
+            octx.strokeStyle = planet.vein + "8c"; octx.lineWidth = 2.6; octx.lineCap = "round";
+            octx.beginPath(); octx.moveTo(pts[0][0] + dx, pts[0][1]);
             for (let k = 1; k < pts.length; k++) octx.lineTo(pts[k][0] + dx, pts[k][1]);
             octx.stroke();
-            // Mineral node spark
-            octx.fillStyle = "rgba(253, 224, 71, 0.8)";
-            octx.beginPath();
-            octx.arc(pts[1][0] + dx, pts[1][1], 2.5, 0, Math.PI * 2);
-            octx.fill();
+            octx.fillStyle = planet.rim + "cc";
+            octx.beginPath(); octx.arc(pts[1][0] + dx, pts[1][1], 2.5, 0, Math.PI * 2); octx.fill();
           });
         }
       }
@@ -2224,7 +2504,7 @@
         drillAnim.sparkTick += dt;
         if (drillAnim.sparkTick >= 0.045) {
           drillAnim.sparkTick = 0;
-          const strata = PLANET_STRATA[planet.id] || PLANET_STRATA.kepler9;
+          const strata = getPlanetStrata(planet);
           const mouthX = layoutNow.cx;
           const mouthY = layoutNow.cy - layoutNow.baseR * zoomMult;
           spawnParticles(mouthX, mouthY, u > 0.5 ? "#fef08a" : strata.vein, 3, 28);
@@ -2263,7 +2543,7 @@
       const baseR = layout.baseR * zoomMult;
       const scale = Math.max(0.78, Math.min(1.28, layout.baseR / 78));
       const { stX, stY } = layout;
-      const strata = PLANET_STRATA[planet.id] || PLANET_STRATA.kepler9;
+      const strata = getPlanetStrata(planet);
       const surgeOn = planet.hasVent && isVulcanisSurge();
       const depthFrac = getCurrentDepthFraction();
 
@@ -2625,22 +2905,46 @@
     ===================================================================== */
     let lastPlanetBarSig = "";
     function renderPlanetBar(force = false) {
-      const sig = `${state.planetIndex}|${PLANETS.map((p) => (state.completedPlanets[p.id] ? "1" : "0")).join("")}`;
+      const planet = getActivePlanet();
+      const gIdx = planet.galaxyIndex || 0;
+      const sIdx = planet.sectorIndex || 0;
+      const galaxy = getGalaxy(planet);
+      const sectorPlanets = getSectorPlanets(gIdx, sIdx);
+      const nextIdx = state.planetIndex + 1;
+      const canAdvance = Boolean(state.completedPlanets[planet.id]) && nextIdx < PLANETS.length;
+      const sig = `${state.planetIndex}|${gIdx}|${sIdx}|${canAdvance ? 1 : 0}|${sectorPlanets.map(({ p }) => (state.completedPlanets[p.id] ? "1" : "0")).join("")}`;
       if (!force && sig === lastPlanetBarSig) return;
       lastPlanetBarSig = sig;
 
-      document.getElementById("planet-bar").innerHTML = PLANETS.map((p, idx) => {
+      const gPill = document.getElementById("galaxy-pill");
+      const sLabel = document.getElementById("sector-label");
+      const wCounter = document.getElementById("world-counter");
+      const advBtn = document.getElementById("advance-sector-btn");
+      if (gPill) gPill.textContent = `${galaxy.icon} ${galaxy.name}`;
+      if (sLabel) sLabel.textContent = `Sector ${sIdx + 1}/${galaxy.sectors.length} · ${getSectorName(planet)}`;
+      if (wCounter) wCounter.textContent = `${state.planetIndex + 1}/${PLANETS.length}`;
+      if (advBtn) {
+        advBtn.classList.toggle("hidden", !canAdvance);
+        if (canAdvance) {
+          const np = PLANETS[nextIdx];
+          advBtn.textContent = (np.galaxyIndex || 0) > gIdx
+            ? "Next Galaxy →"
+            : ((np.sectorIndex || 0) > sIdx ? "Next Sector →" : "Next World →");
+        }
+      }
+
+      document.getElementById("planet-bar").innerHTML = sectorPlanets.map(({ p, idx }) => {
         const isCurrent = idx === state.planetIndex;
         const isCleared = Boolean(state.completedPlanets[p.id]);
         return `
-          <div class="shrink-0 px-2.5 py-1 rounded-lg border text-xs flex items-center gap-1.5 ${
+          <div class="shrink-0 px-2 py-1 rounded-lg border flex items-center gap-1 ${
             isCurrent
               ? "bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)] font-bold"
               : isCleared
                 ? "bg-[var(--background)] text-[var(--foreground)] border-[var(--success)] font-semibold"
                 : "bg-[var(--background)] text-[var(--muted-foreground)] border-[var(--border)] opacity-60"
-          }">
-            <span class="w-2.5 h-2.5 rounded-full shrink-0 border border-white/25" style="background:${isCurrent || isCleared ? p.vein : "#64748b"}"></span>
+          }" style="font-size:11px;">
+            <span class="w-2 h-2 rounded-full shrink-0 border border-white/25" style="background:${isCurrent || isCleared ? p.vein : "#64748b"}"></span>
             <span class="whitespace-nowrap">${p.name}</span>
             ${isCleared ? `<span style="color:var(--success)">✓</span>` : (!isCurrent ? `<span>🔒</span>` : "")}
           </div>
@@ -3020,15 +3324,15 @@
           b.addEventListener("click", () => buyUpgrade(b.dataset.upgrade));
         });
       } else if (activeTab === "skills") {
-        const canCycle = Boolean(state.completedPlanets["aurelia"]);
+        const canCycle = Boolean(state.completedPlanets["omegaprime"]);
         container.innerHTML = `
           ${renderSkillTreeHtml()}
 
           <div class="rounded-xl border border-[var(--border)] bg-[var(--card)] p-3 space-y-2 mt-2">
             <div class="flex items-center justify-between">
               <div>
-                <div class="font-bold text-sm">🚀 New System Cycle</div>
-                <div class="text-xs text-[var(--muted-foreground)]">Replay all 4 planets for +2 bonus SP</div>
+                <div class="font-bold text-sm">🚀 New Universe Cycle</div>
+                <div class="text-xs text-[var(--muted-foreground)]">Replay all 24 worlds across 3 galaxies for +5 SP</div>
               </div>
               <span class="text-xs font-bold tabular text-[var(--muted-foreground)]">Cycle ${state.cyclesCompleted + 1}</span>
             </div>
@@ -3036,7 +3340,7 @@
               class="tap-btn w-full py-2 rounded-lg text-xs font-bold border border-[var(--border)] ${
                 canCycle ? "bg-[var(--primary)] text-[var(--primary-foreground)]" : "bg-[var(--background)] text-[var(--muted-foreground)] opacity-60"
               }">
-              ${canCycle ? "Start New Cycle (+2 SP)" : "Complete Aurelia to unlock"}
+              ${canCycle ? "Start New Cycle (+5 SP)" : "Complete Omega Prime to unlock"}
             </button>
           </div>
 
@@ -3274,6 +3578,7 @@
        EVENT LISTENERS
     ===================================================================== */
     document.getElementById("goal-claim-btn").addEventListener("click", claimCurrentGoal);
+    document.getElementById("advance-sector-btn").addEventListener("click", travelToNextWorld);
     document.getElementById("overdrive-btn").addEventListener("click", activateOverdrive);
     document.getElementById("sound-btn").addEventListener("click", () => {
       state.sound = !state.sound; saveState(); updateHud();
@@ -3339,7 +3644,7 @@
     function getFeedbackContextText() {
       const planet = getActivePlanet();
       const stageLabel = state.stage > 3 ? `Mastery ${state.stage - 3}` : `Stage ${state.stage}/3`;
-      return `v${APP_VERSION} · ${planet.name} ${stageLabel}`;
+      return `v${APP_VERSION} · ${getGalaxy(planet).name} · ${planet.name} ${stageLabel}`;
     }
 
     function openFeedbackModal() {

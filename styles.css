@@ -285,6 +285,35 @@ h1, h2, h3, p {
   background: linear-gradient(90deg, #a855f7, #38bdf8);
 }
 
+.location-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.375rem;
+  font-size: 0.68rem;
+  line-height: 1.2;
+}
+
+.location-galaxy-pill {
+  font-weight: 800;
+  color: var(--foreground);
+  background: var(--secondary);
+  border: 1px solid var(--border);
+  border-radius: 9999px;
+  padding: 0.08rem 0.45rem;
+  white-space: nowrap;
+}
+
+.advance-sector-btn {
+  padding: 0.12rem 0.5rem;
+  border-radius: 9999px;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-weight: 800;
+  font-size: 0.68rem;
+  white-space: nowrap;
+}
+
 #app.panel-minimized .viewport-section {
   flex: 1 1 0%;
   height: auto;
