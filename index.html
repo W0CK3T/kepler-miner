@@ -16,7 +16,7 @@
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
   <link rel="apple-touch-icon" href="./icon.svg" />
   <link rel="manifest" href="./manifest.json" />
-  <link rel="stylesheet" href="./styles.css?v=1.0.14" />
+  <link rel="stylesheet" href="./styles.css?v=1.0.15" />
 </head>
 <body class="bg-[var(--background)] text-[var(--foreground)] antialiased">
   <div id="app" class="h-full max-w-md mx-auto flex flex-col border-x border-[var(--border)] bg-[var(--background)] relative">
@@ -107,6 +107,16 @@
 
       <div id="drill-banner" class="hidden drill-banner">
         DRILLING TO MANTLE
+      </div>
+
+      <div id="boss-hud" class="hidden boss-hud" role="status" aria-live="polite">
+        <div class="boss-hud-top">
+          <span id="boss-hud-label">⚔ Core Boss</span>
+          <span id="boss-hud-timer" class="tabular">1:30</span>
+        </div>
+        <div class="boss-timer-track">
+          <div id="boss-timer-fill" class="boss-timer-fill" style="width:100%;"></div>
+        </div>
       </div>
 
       <div class="pointer-events-none absolute top-2 right-2.5 flex items-center gap-1.5">
@@ -263,7 +273,7 @@
        - Free Respec so players can test different builds anytime!
     ===================================================================== */
 
-    const APP_VERSION = "1.0.14";
+    const APP_VERSION = "1.0.15";
     const SAVE_VERSION = 7;
     const PANEL_MIN_KEY = "kepler_ui_panel_min";
     // Public Google Form response endpoint (contains NO private credentials or Sheet access).
@@ -317,7 +327,7 @@
         comboDecay: 17, hasSnow: false, hasVent: true, hasRings: false
       },
       {
-        id: "aurelia", name: "Aurelia", oreName: "Solarite",
+        id: "aurelia", isBoss: true, name: "Aurelia", oreName: "Solarite",
         galaxyIndex: 0, sectorIndex: 0, texStyle: "banded",
         mult: 4.2, starterGrant: 8000, rigScale: 8.0, stageGoals: [12000000, 375000000, 9500000000],
         twistLabel: "Ring Harvest", twistDesc: "Golden rings pulse every 12s to deliver an automatic bonus harvest!",
@@ -351,7 +361,7 @@
         comboDecay: 16, hasSnow: false, hasVent: true, hasRings: false
       },
       {
-        id: "glacia9", name: "Glacia-9", oreName: "Hyper-Frost",
+        id: "glacia9", isBoss: true, name: "Glacia-9", oreName: "Hyper-Frost",
         galaxyIndex: 0, sectorIndex: 1, texStyle: "ice",
         mult: 29, starterGrant: 800000, rigScale: 128, stageGoals: [3750000000, 150000000000, 5e12],
         twistLabel: "Frost · Ring Harvest", twistDesc: "Frozen ring shards harvest every 12s with supercooled combo decay.",
@@ -385,7 +395,7 @@
         comboDecay: 7, hasSnow: true, hasVent: false, hasRings: false
       },
       {
-        id: "kronos", name: "Kronos", oreName: "Aetherium",
+        id: "kronos", isBoss: true, isGalaxyBoss: true, name: "Kronos", oreName: "Aetherium",
         galaxyIndex: 0, sectorIndex: 2, texStyle: "banded",
         mult: 225, starterGrant: 80000000, rigScale: 2048, stageGoals: [1.5e12, 7e13, 2.4e15],
         twistLabel: "Ring Harvest · Gateway", twistDesc: "Final world of Milky Frontier! Breach its core to enter Andromeda Reach.",
@@ -419,7 +429,7 @@
         comboDecay: 14, hasSnow: false, hasVent: true, hasRings: false
       },
       {
-        id: "aetheris", name: "Aetheris", oreName: "Halo Gold",
+        id: "aetheris", isBoss: true, name: "Aetheris", oreName: "Halo Gold",
         galaxyIndex: 1, sectorIndex: 0, texStyle: "banded",
         mult: 1850, starterGrant: 8e9, rigScale: 32768, stageGoals: [6.75e14, 3.25e16, 1.2e18],
         twistLabel: "Ring Harvest", twistDesc: "Luminous pearl-gold rings shower bonus Halo Gold every 12s.",
@@ -453,7 +463,7 @@
         comboDecay: 13, hasSnow: false, hasVent: true, hasRings: false
       },
       {
-        id: "celestia", name: "Celestia", oreName: "Astral Silk",
+        id: "celestia", isBoss: true, isGalaxyBoss: true, name: "Celestia", oreName: "Astral Silk",
         galaxyIndex: 1, sectorIndex: 1, texStyle: "nebula",
         mult: 16500, starterGrant: 800e9, rigScale: 524288, stageGoals: [3.25e17, 1.6e19, 6.5e20],
         twistLabel: "Ring Harvest · Gateway", twistDesc: "Final world of Andromeda Reach! Breach to jump to Triangulum Void.",
@@ -487,7 +497,7 @@
         comboDecay: 11, hasSnow: false, hasVent: true, hasRings: false
       },
       {
-        id: "omegaprime", name: "Omega Prime", oreName: "Genesis Core",
+        id: "omegaprime", isBoss: true, isGalaxyBoss: true, name: "Omega Prime", oreName: "Genesis Core",
         galaxyIndex: 2, sectorIndex: 0, texStyle: "nebula",
         mult: 175000, starterGrant: 80e12, rigScale: 8388608, stageGoals: [1.7e20, 9.5e21, 4e23],
         twistLabel: "Apex Ring · Finale", twistDesc: "The final world of the Triangulum Void! Harvest Genesis Core to conquer the universe.",
@@ -658,6 +668,19 @@
     let saveTick = 0;
     let uiTick = 0;
     let lastFrameTime = performance.now();
+    let bossActive = false;
+    let bossTimeLeft = 0;
+    let bossDuration = 90;
+    let bossProgress = 0;
+    let bossDefeated = false;
+    let bossRetries = 0;
+    // Preserve progress for existing saves that had already cleared a boss planet's old Stage 3 goal.
+    {
+      const _p = PLANETS[Math.min(state.planetIndex, PLANETS.length - 1)];
+      if (_p && _p.isBoss && state.stage === 3 && !state.completedPlanets[_p.id] && state.planetEarned >= _p.stageGoals[2]) {
+        bossDefeated = true;
+      }
+    }
 
     function migrateSave(parsed) {
       const base = defaultState();
@@ -1043,6 +1066,72 @@
       return { qty: targetQty, cost, canAfford: state.credits >= cost };
     }
 
+    function isBossPlanet(planet = getActivePlanet()) {
+      return Boolean(planet && planet.isBoss);
+    }
+
+    function isBossStageActive(planet = getActivePlanet()) {
+      return isBossPlanet(planet) && state.stage === 3 && !state.completedPlanets[planet.id];
+    }
+
+    function getBossDuration(planet = getActivePlanet()) {
+      return planet.isGalaxyBoss ? 120 : 90;
+    }
+
+    function getBossTarget(planet = getActivePlanet()) {
+      return Math.floor(planet.stageGoals[2] * 0.50);
+    }
+
+    function formatTimer(sec) {
+      const s = Math.max(0, Math.ceil(sec));
+      const m = Math.floor(s / 60);
+      const r = s % 60;
+      return `${m}:${String(r).padStart(2, "0")}`;
+    }
+
+    function resetBossState() {
+      bossActive = false;
+      bossTimeLeft = 0;
+      bossDuration = getBossDuration();
+      bossProgress = 0;
+      bossDefeated = false;
+      bossRetries = 0;
+      const bh = document.getElementById("boss-hud");
+      if (bh) bh.classList.add("hidden");
+    }
+
+    function startBossFight() {
+      const planet = getActivePlanet();
+      if (!isBossStageActive(planet) || bossActive || bossDefeated) return;
+      bossDuration = getBossDuration(planet);
+      bossTimeLeft = bossDuration;
+      bossProgress = 0;
+      bossActive = true;
+      const l = getPlanetLayout();
+      sfxMilestone();
+      spawnShockwave(l.cx, l.cy, "#fb7185", 2);
+      showToast(`⚔ Boss Engaged! Breach ${formatNum(getBossTarget(planet))} CR in ${bossDuration}s!`);
+      updateHud();
+    }
+
+    function failBossFight() {
+      bossActive = false;
+      bossTimeLeft = 0;
+      bossProgress = 0;
+      bossRetries += 1;
+      const planet = getActivePlanet();
+      const bh = document.getElementById("boss-hud");
+      if (bh) bh.classList.add("hidden");
+      showModal(
+        "🛡️",
+        `${planet.name} Shielded!`,
+        `Time ran out—no progress was lost! Upgrade your rigs, charge Overdrive, or spend Skill Points & Dark Matter, then challenge the boss again.`,
+        `All credits, rigs & upgrades kept`,
+        `Target: ${formatNum(getBossTarget(planet))} CR in ${getBossDuration(planet)}s`
+      );
+      updateHud();
+    }
+
     function getCurrentGoal() {
       const planet = getActivePlanet();
       const totalStages = planet.stageGoals.length;
@@ -1060,6 +1149,51 @@
           isEndless: true,
           spReward: 1,
           label: `Mastery ${extra} (+1 SP)`
+        };
+      }
+
+      // Timed Boss Fight on the final stage of every Sector/Galaxy!
+      if (isBossStageActive(planet)) {
+        const target = getBossTarget(planet);
+        const isDefeated = bossDefeated;
+        const bossKind = planet.isGalaxyBoss ? "Galaxy Boss" : "Sector Boss";
+        const dur = getBossDuration(planet);
+        if (isDefeated) {
+          return {
+            target,
+            current: target,
+            ready: true,
+            isFinalStage: true,
+            isEndless: false,
+            isBoss: true,
+            isBossDefeated: true,
+            spReward: 2,
+            label: `👑 ${bossKind} Defeated! Breach!`
+          };
+        }
+        if (bossActive) {
+          return {
+            target,
+            current: bossProgress,
+            ready: false,
+            isFinalStage: true,
+            isEndless: false,
+            isBoss: true,
+            isBossActive: true,
+            spReward: 2,
+            label: `⚔ ${bossKind} · ${formatTimer(bossTimeLeft)}`
+          };
+        }
+        return {
+          target,
+          current: 0,
+          ready: false,
+          isFinalStage: true,
+          isEndless: false,
+          isBoss: true,
+          isBossReadyToStart: true,
+          spReward: 2,
+          label: `👑 ${bossKind} (${dur}s Challenge)`
         };
       }
 
@@ -1089,6 +1223,21 @@
       state.credits += amount;
       state.planetEarned += amount;
       state.stats.lifetimeEarned += amount;
+      if (bossActive && !bossDefeated && isBossStageActive()) {
+        bossProgress += amount;
+        const target = getBossTarget();
+        if (bossProgress >= target) {
+          bossProgress = target;
+          bossActive = false;
+          bossDefeated = true;
+          const bh = document.getElementById("boss-hud");
+          if (bh) bh.classList.add("hidden");
+          const l = getPlanetLayout();
+          sfxVictory();
+          spawnShockwave(l.cx, l.cy, "#fde047", 3);
+          showToast(`👑 Boss Defeated! Tap Breach!`);
+        }
+      }
     }
 
     /* =====================================================================
@@ -1202,6 +1351,7 @@
       overdriveCooldown = 0;
       ringPulseTimer = 12;
       autoLaserTimer = getAutoLaserInterval();
+      resetBossState();
       return { nextPlanet, grant };
     }
 
@@ -1436,6 +1586,7 @@
       overdriveTimer = 0;
       overdriveCooldown = 0;
       autoLaserTimer = getAutoLaserInterval();
+      resetBossState();
       warpFlash = 1;
       sfxVictory();
       showModal(
@@ -1475,6 +1626,7 @@
       overdriveCooldown = 0;
       ringPulseTimer = 12;
       autoLaserTimer = getAutoLaserInterval();
+      resetBossState();
       drillAnim = null;
       const bannerEl = document.getElementById("drill-banner");
       if (bannerEl) bannerEl.classList.add("hidden");
@@ -1611,6 +1763,15 @@
     }
 
     function skipToGoalForTest() {
+      const planet = getActivePlanet();
+      if (isBossStageActive(planet) && !bossDefeated) {
+        const needed = Math.max(0, getBossTarget(planet) - bossProgress);
+        bossActive = true;
+        addCredits(needed);
+        updateHud();
+        renderTabContent();
+        return;
+      }
       const goal = getCurrentGoal();
       const needed = Math.max(0, goal.target - state.planetEarned);
       if (needed > 0) addCredits(needed);
@@ -2970,8 +3131,15 @@
       ctx.restore(); // end sphere clip
 
       // Crisp planetary atmospheric rim stroke
-      ctx.strokeStyle = (surgeOn || isDrilling || getComboMultiplier() >= 3) ? "#fde047" : planet.rim + "aa";
-      ctx.lineWidth = (surgeOn || isDrilling || getComboMultiplier() >= 3) ? 2.8 : 1.7;
+      if (bossActive && isBossStageActive(planet)) {
+        const urgent = bossTimeLeft <= 20;
+        const bp = 0.5 + 0.5 * Math.sin(simTime * (urgent ? 14 : 5));
+        ctx.strokeStyle = urgent && bp > 0.5 ? "#fde047" : "#fb7185";
+        ctx.lineWidth = 2.6 + bp * (urgent ? 2.4 : 1.2);
+      } else {
+        ctx.strokeStyle = (surgeOn || isDrilling || getComboMultiplier() >= 3) ? "#fde047" : planet.rim + "aa";
+        ctx.lineWidth = (surgeOn || isDrilling || getComboMultiplier() >= 3) ? 2.8 : 1.7;
+      }
       ctx.beginPath(); ctx.arc(0, 0, baseR, 0, Math.PI * 2); ctx.stroke();
 
       // Top surface drilling derrick connected cleanly to the bore shaft
@@ -3148,7 +3316,7 @@
           }" style="font-size:11px;">
             <span class="w-2 h-2 rounded-full shrink-0 border border-white/25" style="background:${isCurrent || isCleared ? p.vein : "#64748b"}"></span>
             <span class="whitespace-nowrap">${p.name}</span>
-            ${isCleared ? `<span style="color:var(--success)">✓</span>` : (!isCurrent ? `<span>🔒</span>` : "")}
+            ${isCleared ? `<span style="color:var(--success)">✓</span>` : (p.isBoss ? `<span title="Timed Boss Planet">👑</span>` : (!isCurrent ? `<span>🔒</span>` : ""))}
           </div>
         `;
       }).join("");
@@ -3179,15 +3347,38 @@
 
       const goalPct = Math.min(100, (goal.current / Math.max(1, goal.target)) * 100);
       document.getElementById("goal-title").textContent = goal.ready
-        ? (goal.isFinalStage ? `🎉 Complete ${planet.name}! (+2 SP)` : `🎉 Claim +${goal.spReward} SP!`)
+        ? (goal.isBoss ? `👑 Boss Defeated! Breach!` : (goal.isFinalStage ? `🎉 Complete ${planet.name}! (+2 SP)` : `🎉 Claim +${goal.spReward} SP!`))
         : goal.label;
-      document.getElementById("goal-numbers").textContent = `${formatNum(Math.min(goal.current, goal.target))} / ${formatNum(goal.target)}`;
+      document.getElementById("goal-numbers").textContent = goal.isBossReadyToStart
+        ? `0 / ${formatNum(goal.target)}`
+        : `${formatNum(Math.min(goal.current, goal.target))} / ${formatNum(goal.target)}`;
       const gBar = document.getElementById("goal-bar");
       gBar.style.width = `${goalPct.toFixed(1)}%`;
-      gBar.style.background = goal.ready ? "var(--success)" : planet.vein;
+      gBar.classList.toggle("boss-bar-fill", Boolean(goal.isBossActive));
+      gBar.style.background = goal.ready ? "var(--success)" : (goal.isBossActive ? "#e11d48" : planet.vein);
       const gBtn = document.getElementById("goal-claim-btn");
-      gBtn.classList.toggle("hidden", !goal.ready);
-      gBtn.textContent = goal.isFinalStage ? "Complete!" : "Claim!";
+      const showBtn = goal.ready || Boolean(goal.isBossReadyToStart);
+      gBtn.classList.toggle("hidden", !showBtn);
+      gBtn.classList.toggle("boss-btn", Boolean(goal.isBossReadyToStart));
+      gBtn.textContent = goal.isBossReadyToStart
+        ? (bossRetries > 0 ? "⚔ Retry!" : "⚔ Start!")
+        : (goal.isBossDefeated ? "Breach!" : (goal.isFinalStage ? "Complete!" : "Claim!"));
+
+      const bossHud = document.getElementById("boss-hud");
+      if (bossHud) {
+        const showBossHud = Boolean(goal.isBossActive && !drillAnim);
+        bossHud.classList.toggle("hidden", !showBossHud);
+        if (showBossHud) {
+          const urgent = bossTimeLeft <= 20;
+          bossHud.classList.toggle("boss-hud-urgent", urgent);
+          const lbl = document.getElementById("boss-hud-label");
+          const tmr = document.getElementById("boss-hud-timer");
+          const fill = document.getElementById("boss-timer-fill");
+          if (lbl) lbl.textContent = planet.isGalaxyBoss ? "👑 Galaxy Boss" : "⚔ Sector Boss";
+          if (tmr) tmr.textContent = formatTimer(bossTimeLeft);
+          if (fill) fill.style.width = `${Math.max(0, Math.min(100, (bossTimeLeft / Math.max(1, bossDuration)) * 100)).toFixed(1)}%`;
+        }
+      }
 
       const laserChip = document.getElementById("laser-chip");
       if (laserChip) laserChip.textContent = `🔦 ${Math.max(0, autoLaserTimer).toFixed(1)}s`;
@@ -3627,6 +3818,7 @@
           selectedSkillId = "tap_1";
           comboEnergy = 0; overdriveTimer = 0; overdriveCooldown = 0;
           autoLaserTimer = getAutoLaserInterval();
+          resetBossState();
           document.getElementById("tap-hint").classList.remove("hidden");
           renderPlanetBar(true); updateHud(); renderTabContent();
           showToast("Prototype reset");
@@ -3779,7 +3971,11 @@
     /* =====================================================================
        EVENT LISTENERS
     ===================================================================== */
-    document.getElementById("goal-claim-btn").addEventListener("click", claimCurrentGoal);
+    document.getElementById("goal-claim-btn").addEventListener("click", () => {
+      const goal = getCurrentGoal();
+      if (goal.isBossReadyToStart) startBossFight();
+      else claimCurrentGoal();
+    });
     document.getElementById("advance-sector-btn").addEventListener("click", travelToNextWorld);
     document.getElementById("overdrive-btn").addEventListener("click", activateOverdrive);
     document.getElementById("sound-btn").addEventListener("click", () => {
@@ -4136,6 +4332,11 @@
       if (comboEnergy > 0) comboEnergy = Math.max(0, comboEnergy - dt * getComboDecayRate());
       if (overdriveTimer > 0) overdriveTimer = Math.max(0, overdriveTimer - dt);
       if (overdriveCooldown > 0) overdriveCooldown = Math.max(0, overdriveCooldown - dt);
+
+      if (bossActive && !bossDefeated) {
+        bossTimeLeft -= dt;
+        if (bossTimeLeft <= 0) failBossFight();
+      }
 
       drawScene(dt);
 
