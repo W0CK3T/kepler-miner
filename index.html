@@ -16,7 +16,7 @@
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
   <link rel="apple-touch-icon" href="./icon.svg" />
   <link rel="manifest" href="./manifest.json" />
-  <link rel="stylesheet" href="./styles.css?v=1.0.16" />
+  <link rel="stylesheet" href="./styles.css?v=1.0.17" />
 </head>
 <body class="bg-[var(--background)] text-[var(--foreground)] antialiased">
   <div id="app" class="h-full max-w-md mx-auto flex flex-col border-x border-[var(--border)] bg-[var(--background)] relative">
@@ -273,7 +273,7 @@
        - Free Respec so players can test different builds anytime!
     ===================================================================== */
 
-    const APP_VERSION = "1.0.16";
+    const APP_VERSION = "1.0.17";
     const SAVE_VERSION = 7;
     const PANEL_MIN_KEY = "kepler_ui_panel_min";
     // Public Google Form response endpoint (contains NO private credentials or Sheet access).
@@ -2387,6 +2387,373 @@
       ctx.restore();
     }
 
+    function drawScoutDrone(drone, cx, cy, baseR, scale, planet) {
+      const { x, y, i, front, tx, ty } = drone;
+      const aiUp = Boolean(state.upgrades && state.upgrades.drone_ai);
+      const pulse = 0.5 + 0.5 * Math.sin(simTime * 5.2 + i * 2.1);
+      const firing = Math.sin(simTime * 4 + i * 1.7) > 0.35;
+      const sc = (front ? 1.0 : 0.80) * scale;
+
+      const toPx = cx - x, toPy = cy - y;
+      const dist = Math.max(1, Math.hypot(toPx, toPy));
+      const nx = toPx / dist, ny = toPy / dist;
+      const aimAng = Math.atan2(toPy, toPx);
+
+      // Dual-layer extraction laser beam + surface impact spark
+      if (firing) {
+        const muzzleX = x + nx * (5.2 * sc);
+        const muzzleY = y + ny * (5.2 * sc);
+        const hitX = cx - nx * (baseR * 0.91);
+        const hitY = cy - ny * (baseR * 0.91);
+        ctx.save();
+        ctx.lineCap = "round";
+        ctx.globalAlpha = front ? 1.0 : 0.62;
+        ctx.strokeStyle = aiUp ? `rgba(52, 211, 153, ${(0.34 + pulse * 0.24).toFixed(2)})` : `${planet.rim}78`;
+        ctx.lineWidth = (aiUp ? 4.6 : 3.6) * scale;
+        ctx.beginPath(); ctx.moveTo(muzzleX, muzzleY); ctx.lineTo(hitX, hitY); ctx.stroke();
+
+        ctx.strokeStyle = aiUp ? "rgba(236, 253, 245, 0.96)" : "rgba(224, 242, 254, 0.92)";
+        ctx.lineWidth = (aiUp ? 1.55 : 1.15) * scale;
+        ctx.beginPath(); ctx.moveTo(muzzleX, muzzleY); ctx.lineTo(hitX, hitY); ctx.stroke();
+
+        const imp = ctx.createRadialGradient(hitX, hitY, 0.4, hitX, hitY, (5.5 + pulse * 2.5) * scale);
+        imp.addColorStop(0, "#ffffff");
+        imp.addColorStop(0.45, aiUp ? "rgba(52, 211, 153, 0.85)" : `${planet.rim}cc`);
+        imp.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = imp;
+        ctx.beginPath(); ctx.arc(hitX, hitY, (5.5 + pulse * 2.5) * scale, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+
+      // Compute slight flight bank angle along orbit tangent
+      const tAng = Math.atan2(ty, tx);
+      const bob = Math.sin(simTime * 3.8 + i * 1.4) * 1.2 * sc;
+
+      ctx.save();
+      ctx.translate(x, y + bob);
+      ctx.scale(sc, sc);
+      if (!front) ctx.globalAlpha = 0.72;
+
+      // Ambient glow halo
+      const halo = ctx.createRadialGradient(0, 0, 1, 0, 0, aiUp ? 14 : 11);
+      halo.addColorStop(0, aiUp ? `rgba(52, 211, 153, ${(0.28 + pulse * 0.2).toFixed(2)})` : `rgba(56, 189, 248, ${(0.24 + pulse * 0.16).toFixed(2)})`);
+      halo.addColorStop(1, "rgba(56, 189, 248, 0)");
+      ctx.fillStyle = halo;
+      ctx.beginPath(); ctx.arc(0, 0, aiUp ? 14 : 11, 0, Math.PI * 2); ctx.fill();
+
+      // Rear ion engine trail aligned opposite to travel direction
+      ctx.save();
+      ctx.rotate(tAng);
+      const plumeLen = (5.5 + pulse * 3.2) * (aiUp ? 1.25 : 1.0);
+      const pGrad = ctx.createLinearGradient(-4.5, 0, -4.5 - plumeLen, 0);
+      pGrad.addColorStop(0, aiUp ? "rgba(110, 231, 183, 0.92)" : "rgba(125, 211, 252, 0.88)");
+      pGrad.addColorStop(0.5, aiUp ? "rgba(16, 185, 129, 0.45)" : "rgba(14, 165, 233, 0.42)");
+      pGrad.addColorStop(1, "rgba(14, 165, 233, 0)");
+      ctx.fillStyle = pGrad;
+      ctx.beginPath();
+      ctx.moveTo(-4.2, -2.0);
+      ctx.lineTo(-4.2 - plumeLen, 0);
+      ctx.lineTo(-4.2, 2.0);
+      ctx.closePath();
+      ctx.fill();
+
+      // Swept stabilizer wing pods / thruster nacelles
+      ctx.fillStyle = "#475569";
+      ctx.strokeStyle = "#94a3b8";
+      ctx.lineWidth = 0.75;
+      // Top wing pod
+      ctx.beginPath();
+      ctx.moveTo(2.5, -2.6);
+      ctx.lineTo(-1.2, -7.2);
+      ctx.lineTo(-5.2, -6.4);
+      ctx.lineTo(-4.0, -2.4);
+      ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      // Bottom wing pod
+      ctx.beginPath();
+      ctx.moveTo(2.5, 2.6);
+      ctx.lineTo(-1.2, 7.2);
+      ctx.lineTo(-5.2, 6.4);
+      ctx.lineTo(-4.0, 2.4);
+      ctx.closePath();
+      ctx.fill(); ctx.stroke();
+
+      // Micro thruster glow rings on wing pods
+      ctx.fillStyle = aiUp ? "#6ee7b7" : "#38bdf8";
+      ctx.fillRect(-5.3, -5.9, 1.4, 2.0);
+      ctx.fillRect(-5.3, 3.9, 1.4, 2.0);
+
+      // Angular armored drone hull (hexagonal/diamond silhouette)
+      const hullGrad = ctx.createLinearGradient(-5, -4, 6, 4);
+      hullGrad.addColorStop(0, "#64748b");
+      hullGrad.addColorStop(0.5, "#e2e8f0");
+      hullGrad.addColorStop(1, "#94a3b8");
+      ctx.fillStyle = hullGrad;
+      ctx.strokeStyle = "#334155";
+      ctx.lineWidth = 0.9;
+      ctx.beginPath();
+      ctx.moveTo(6.8, 0);
+      ctx.lineTo(2.8, -4.2);
+      ctx.lineTo(-4.2, -3.4);
+      ctx.lineTo(-5.6, 0);
+      ctx.lineTo(-4.2, 3.4);
+      ctx.lineTo(2.8, 4.2);
+      ctx.closePath();
+      ctx.fill(); ctx.stroke();
+
+      // Panel seam & dark armor spine
+      ctx.strokeStyle = "rgba(30, 41, 59, 0.55)";
+      ctx.lineWidth = 0.7;
+      ctx.beginPath();
+      ctx.moveTo(-3.6, 0); ctx.lineTo(5.6, 0);
+      ctx.moveTo(0.2, -3.8); ctx.lineTo(0.2, 3.8);
+      ctx.stroke();
+
+      // Upgraded AI twin micro-antennae + blinking LED
+      if (aiUp) {
+        ctx.strokeStyle = "#cbd5e1";
+        ctx.lineWidth = 0.8;
+        ctx.beginPath();
+        ctx.moveTo(-1.0, -3.2); ctx.lineTo(-2.6, -9.2);
+        ctx.moveTo(-1.0, 3.2); ctx.lineTo(-2.6, 9.2);
+        ctx.stroke();
+        ctx.fillStyle = pulse > 0.5 ? "#fde047" : "#34d399";
+        ctx.beginPath(); ctx.arc(-2.6, -9.2, 1.05, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(-2.6, 9.2, 1.05, 0, Math.PI * 2); ctx.fill();
+      } else {
+        // Standard dorsal sensor fin
+        ctx.fillStyle = pulse > 0.65 ? "#f8fafc" : "#38bdf8";
+        ctx.beginPath(); ctx.arc(-3.6, 0, 0.9, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+
+      // Gimballed laser emitter pointing straight toward planet center
+      ctx.save();
+      ctx.rotate(aimAng);
+      ctx.fillStyle = "#1e293b";
+      ctx.fillRect(2.2, -1.35, 3.4, 2.7);
+      ctx.fillStyle = firing ? (aiUp ? "#6ee7b7" : "#fef08a") : "#475569";
+      ctx.beginPath(); ctx.arc(5.4, 0, firing ? 1.5 : 1.0, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+
+      // Central sensor eye / cockpit visor
+      ctx.fillStyle = "#0f172a";
+      ctx.beginPath(); ctx.arc(0, 0, 2.7, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = aiUp ? "#10b981" : "#0ea5e9";
+      ctx.beginPath(); ctx.arc(0, 0, 2.1, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = aiUp ? "#d1fae5" : "#e0f2fe";
+      ctx.beginPath(); ctx.arc(-0.55, -0.55, 0.75, 0, Math.PI * 2); ctx.fill();
+
+      ctx.restore();
+    }
+
+    function getShuttleCurve(cx, cy, baseR, stX, stY, going) {
+      const pAng = Math.atan2(stY - cy, stX - cx);
+      if (going) {
+        const sAng = pAng - 0.18;
+        const p0 = { x: cx + Math.cos(sAng) * baseR * 0.89, y: cy + Math.sin(sAng) * baseR * 0.89 };
+        const p1 = { x: stX - 8, y: stY + 4 };
+        const pc = { x: (p0.x + p1.x) * 0.5 - 12, y: (p0.y + p1.y) * 0.5 - 32 };
+        return { p0, pc, p1 };
+      }
+      const eAng = pAng + 0.48;
+      const p0 = { x: stX + 2, y: stY + 8 };
+      const p1 = { x: cx + Math.cos(eAng) * baseR * 0.88, y: cy + Math.sin(eAng) * baseR * 0.88 };
+      const pc = { x: (p0.x + p1.x) * 0.5 + 32, y: (p0.y + p1.y) * 0.5 + 22 };
+      return { p0, pc, p1 };
+    }
+
+    function evalQuadBezier(curve, u) {
+      const m = 1 - u;
+      return {
+        x: m * m * curve.p0.x + 2 * m * u * curve.pc.x + u * u * curve.p1.x,
+        y: m * m * curve.p0.y + 2 * m * u * curve.pc.y + u * u * curve.p1.y,
+        dx: 2 * m * (curve.pc.x - curve.p0.x) + 2 * u * (curve.p1.x - curve.pc.x),
+        dy: 2 * m * (curve.pc.y - curve.p0.y) + 2 * u * (curve.p1.y - curve.pc.y)
+      };
+    }
+
+    function drawHaulerShuttle(i, shuttleVis, cx, cy, baseR, stX, stY, scale, planet) {
+      const ionic = Boolean(state.upgrades && state.upgrades.shuttle_turbo);
+      const speed = ionic ? 0.50 : 0.36;
+      const t = (simTime * speed + i / shuttleVis) % 1;
+      const going = t < 0.5;
+      const u = going ? t * 2 : (t - 0.5) * 2;
+      const curve = getShuttleCurve(cx, cy, baseR, stX, stY, going);
+      const pos = evalQuadBezier(curve, u);
+      const heading = Math.atan2(pos.dy, pos.dx);
+      const flicker = 0.5 + 0.5 * Math.sin(simTime * 18 + i * 3.1);
+      const navBlink = Math.sin(simTime * 6 + i * 1.9) > 0.2;
+
+      // Subtle fade/scale at launch & docking
+      const endFade = Math.min(1, Math.min(u, 1 - u) * 7.5);
+      const shipScale = scale * (0.68 + 0.32 * endFade) * (going ? 1.02 : 0.92);
+
+      // Soft contrail wake particles behind the shuttle
+      ctx.save();
+      for (let w = 1; w <= 3; w++) {
+        const wu = u - w * 0.042;
+        if (wu <= 0) continue;
+        const wp = evalQuadBezier(curve, wu);
+        ctx.fillStyle = ionic
+          ? `rgba(129, 140, 248, ${(0.34 - w * 0.09) * endFade})`
+          : `rgba(251, 191, 36, ${(0.28 - w * 0.08) * endFade})`;
+        ctx.beginPath();
+        ctx.arc(wp.x, wp.y, (2.6 - w * 0.55) * shipScale, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // Subtle station delivery flash right as loaded shuttle arrives
+      if (going && u > 0.88) {
+        const flashA = Math.max(0, (1 - Math.abs(u - 0.95) / 0.07) * 0.55);
+        ctx.save();
+        const dg = ctx.createRadialGradient(stX - 4, stY + 4, 1, stX - 4, stY + 4, 14 * scale);
+        dg.addColorStop(0, planet.rim + "dd");
+        dg.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.globalAlpha = flashA;
+        ctx.fillStyle = dg;
+        ctx.beginPath(); ctx.arc(stX - 4, stY + 4, 14 * scale, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+
+      ctx.save();
+      ctx.translate(pos.x, pos.y);
+      ctx.rotate(heading);
+      ctx.scale(shipScale, shipScale);
+      ctx.globalAlpha = Math.max(0.15, endFade);
+
+      // Twin engine exhaust plumes (amber combustion or ionic blue-violet plasma)
+      const pLen = (ionic ? 11.5 : 7.5) + flicker * (ionic ? 4.8 : 2.8);
+      for (const ey of [-3.1, 3.1]) {
+        const eg = ctx.createLinearGradient(-10, ey, -10 - pLen, ey);
+        if (ionic) {
+          eg.addColorStop(0, "#e0e7ff");
+          eg.addColorStop(0.35, "rgba(56, 189, 248, 0.9)");
+          eg.addColorStop(0.7, "rgba(167, 139, 250, 0.5)");
+          eg.addColorStop(1, "rgba(167, 139, 250, 0)");
+        } else {
+          eg.addColorStop(0, "#fef9c3");
+          eg.addColorStop(0.45, "rgba(249, 115, 22, 0.85)");
+          eg.addColorStop(1, "rgba(249, 115, 22, 0)");
+        }
+        ctx.fillStyle = eg;
+        ctx.beginPath();
+        ctx.moveTo(-9.2, ey - 1.5);
+        ctx.lineTo(-9.2 - pLen, ey);
+        ctx.lineTo(-9.2, ey + 1.5);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // Swept delta wings / stabilizer fins
+      ctx.fillStyle = "#475569";
+      ctx.strokeStyle = "#94a3b8";
+      ctx.lineWidth = 0.8;
+      // Port wing
+      ctx.beginPath();
+      ctx.moveTo(4.0, -3.4);
+      ctx.lineTo(-6.2, -8.8);
+      ctx.lineTo(-9.4, -7.8);
+      ctx.lineTo(-8.2, -3.2);
+      ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      // Starboard wing
+      ctx.beginPath();
+      ctx.moveTo(4.0, 3.4);
+      ctx.lineTo(-6.2, 8.8);
+      ctx.lineTo(-9.4, 7.8);
+      ctx.lineTo(-8.2, 3.2);
+      ctx.closePath();
+      ctx.fill(); ctx.stroke();
+
+      // Wingtip nav lights (port red, starboard green)
+      if (navBlink) {
+        ctx.fillStyle = "#fb7185";
+        ctx.beginPath(); ctx.arc(-7.6, -8.2, 1.0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#4ade80";
+        ctx.beginPath(); ctx.arc(-7.6, 8.2, 1.0, 0, Math.PI * 2); ctx.fill();
+      }
+
+      // Rear twin engine nacelles
+      ctx.fillStyle = "#334155";
+      ctx.strokeStyle = "#cbd5e1";
+      ctx.lineWidth = 0.7;
+      ctx.fillRect(-10.2, -4.6, 5.2, 2.8); ctx.strokeRect(-10.2, -4.6, 5.2, 2.8);
+      ctx.fillRect(-10.2, 1.8, 5.2, 2.8); ctx.strokeRect(-10.2, 1.8, 5.2, 2.8);
+
+      // Main armored freighter fuselage
+      const hullG = ctx.createLinearGradient(0, -4.4, 0, 4.4);
+      hullG.addColorStop(0, "#f8fafc");
+      hullG.addColorStop(0.5, "#cbd5e1");
+      hullG.addColorStop(1, "#64748b");
+      ctx.fillStyle = hullG;
+      ctx.strokeStyle = "#1e293b";
+      ctx.lineWidth = 0.85;
+      ctx.beginPath();
+      ctx.moveTo(12.2, 0);          // tapered nose cone
+      ctx.lineTo(8.0, -3.5);
+      ctx.lineTo(-8.5, -4.0);
+      ctx.lineTo(-9.8, -2.5);
+      ctx.lineTo(-9.8, 2.5);
+      ctx.lineTo(-8.5, 4.0);
+      ctx.lineTo(8.0, 3.5);
+      ctx.closePath();
+      ctx.fill(); ctx.stroke();
+
+      // Central cargo bay — glowing ore pod when loaded, empty truss frame when returning
+      if (going) {
+        const oreG = ctx.createLinearGradient(-4.5, -2.8, 3.5, 2.8);
+        oreG.addColorStop(0, planet.vein);
+        oreG.addColorStop(0.5, planet.rim);
+        oreG.addColorStop(1, "#fef9c3");
+        ctx.fillStyle = oreG;
+        ctx.fillRect(-5.0, -2.6, 7.6, 5.2);
+        // Subtle cargo glow
+        ctx.fillStyle = planet.rim + "44";
+        ctx.beginPath(); ctx.ellipse(-1.2, 0, 5.8, 4.2, 0, 0, Math.PI * 2); ctx.fill();
+      } else {
+        ctx.fillStyle = "#1e293b";
+        ctx.fillRect(-5.0, -2.6, 7.6, 5.2);
+        ctx.fillStyle = "rgba(148, 163, 184, 0.35)";
+        ctx.fillRect(-4.0, -0.6, 1.4, 1.2);
+        ctx.fillRect(-0.8, -0.6, 1.4, 1.2);
+      }
+      // Containment rib straps across the cargo bay
+      ctx.strokeStyle = "#475569";
+      ctx.lineWidth = 1.05;
+      ctx.strokeRect(-5.0, -2.6, 7.6, 5.2);
+      ctx.beginPath();
+      ctx.moveTo(-2.4, -2.6); ctx.lineTo(-2.4, 2.6);
+      ctx.moveTo(0.2, -2.6); ctx.lineTo(0.2, 2.6);
+      ctx.stroke();
+
+      // Forward cockpit canopy with glass glint
+      ctx.fillStyle = "#0f172a";
+      ctx.beginPath();
+      ctx.moveTo(9.8, 0);
+      ctx.lineTo(6.6, -2.1);
+      ctx.lineTo(4.6, -1.7);
+      ctx.lineTo(4.6, 1.7);
+      ctx.lineTo(6.6, 2.1);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = ionic ? "#a5b4fc" : "#38bdf8";
+      ctx.beginPath();
+      ctx.moveTo(8.7, 0);
+      ctx.lineTo(6.5, -1.3);
+      ctx.lineTo(5.3, -1.0);
+      ctx.lineTo(5.3, 0.0);
+      ctx.closePath();
+      ctx.fill();
+
+      // Nose bevel highlight stripe
+      ctx.fillStyle = ionic ? "#818cf8" : "#f59e0b";
+      ctx.fillRect(10.0, -0.85, 1.6, 1.7);
+
+      ctx.restore();
+    }
+
     function drawSmelterSatellite(sat, cx, cy, baseR, scale) {
       const { x, y, i, front } = sat;
       const pulse = 0.5 + 0.5 * Math.sin(simTime * 3.4 + i * 1.9);
@@ -2993,33 +3360,60 @@
         }
       }
 
-      // Scout drone dashed orbit track
+      // Scout drone tilted orbit track & depth-sorted fleet positions
       const droneVis = Math.min(6, state.rigs.drone || 0);
       const dRx = baseR * 1.22 + 8;
       const dRy = baseR * 0.72 + 12;
+      const dTilt = -0.18;
+      const dCos = Math.cos(dTilt), dSin = Math.sin(dTilt);
+      const scoutDrones = [];
       if (droneVis > 0) {
-        ctx.strokeStyle = "rgba(148, 163, 184, 0.15)";
+        ctx.strokeStyle = "rgba(148, 163, 184, 0.16)";
         ctx.lineWidth = 1;
         ctx.setLineDash([4, 6]);
         ctx.beginPath();
-        ctx.ellipse(cx, cy, dRx, dRy, -0.18, 0, Math.PI * 2);
+        ctx.ellipse(cx, cy, dRx, dRy, dTilt, 0, Math.PI * 2);
         ctx.stroke();
         ctx.setLineDash([]);
+
+        for (let i = 0; i < droneVis; i++) {
+          const spd = 0.92 + (i % 3) * 0.08;
+          const ang = simTime * spd + (i * Math.PI * 2) / droneVis;
+          const lx = Math.cos(ang) * dRx;
+          const ly = Math.sin(ang) * dRy;
+          const vLx = -Math.sin(ang) * dRx;
+          const vLy = Math.cos(ang) * dRy;
+          scoutDrones.push({
+            i,
+            x: cx + lx * dCos - ly * dSin,
+            y: cy + lx * dSin + ly * dCos,
+            tx: vLx * dCos - vLy * dSin,
+            ty: vLx * dSin + vLy * dCos,
+            front: Math.sin(ang) >= 0
+          });
+        }
+        // Back-half Scout Drones behind the planet
+        for (const dr of scoutDrones) {
+          if (!dr.front) drawScoutDrone(dr, cx, cy, baseR, scale, planet);
+        }
       }
 
-      // Hauler shuttles ferrying ore to station
+      // Faint curved flight corridor guide when Hauler Shuttles are active
       const shuttleVis = Math.min(4, state.rigs.shuttle || 0);
-      for (let i = 0; i < shuttleVis; i++) {
-        const t = (simTime * 0.42 + i / shuttleVis) % 1;
-        const going = t < 0.5, u = going ? t * 2 : (1 - t) * 2;
-        ctx.fillStyle = going ? planet.rim : "#e2e8f0";
-        ctx.beginPath();
-        ctx.arc(
-          cx + (stX - cx) * u + Math.sin(u * Math.PI) * (going ? -18 : 18),
-          cy + (stY - cy) * u + Math.sin(u * Math.PI) * (going ? -16 : 10),
-          3.4 * scale, 0, Math.PI * 2
-        );
-        ctx.fill();
+      if (shuttleVis > 0) {
+        ctx.save();
+        ctx.strokeStyle = "rgba(148, 163, 184, 0.13)";
+        ctx.lineWidth = 1;
+        ctx.setLineDash([3, 7]);
+        for (const going of [true, false]) {
+          const c = getShuttleCurve(cx, cy, baseR, stX, stY, going);
+          ctx.beginPath();
+          ctx.moveTo(c.p0.x, c.p0.y);
+          ctx.quadraticCurveTo(c.pc.x, c.pc.y, c.p1.x, c.p1.y);
+          ctx.stroke();
+        }
+        ctx.setLineDash([]);
+        ctx.restore();
       }
 
       // Quantum Rig containment array — back half behind planet
@@ -3165,23 +3559,14 @@
         ctx.restore();
       }
 
-      // Scout drones orbiting & firing extraction beams
-      for (let i = 0; i < droneVis; i++) {
-        const ang = simTime * (0.95 + i * 0.08) + (i * Math.PI * 2) / droneVis;
-        const dx = cx + Math.cos(ang) * dRx;
-        const dy = cy + Math.sin(ang) * dRy;
-        if (Math.sin(simTime * 4 + i * 1.7) > 0.45) {
-          ctx.strokeStyle = planet.rim + "90";
-          ctx.lineWidth = 1.4 * scale;
-          ctx.beginPath();
-          ctx.moveTo(dx, dy);
-          ctx.lineTo(cx + Math.cos(ang) * baseR * 0.88, cy + Math.sin(ang) * baseR * 0.88);
-          ctx.stroke();
-        }
-        ctx.fillStyle = "#e2e8f0";
-        ctx.beginPath(); ctx.arc(dx, dy, 4 * scale, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = "#38bdf8";
-        ctx.beginPath(); ctx.arc(dx, dy, 1.8 * scale, 0, Math.PI * 2); ctx.fill();
+      // Front-half Scout Drones orbiting & firing dual-layer extraction beams
+      for (const dr of scoutDrones) {
+        if (dr.front) drawScoutDrone(dr, cx, cy, baseR, scale, planet);
+      }
+
+      // Detailed Hauler Shuttles ferrying ore between planet and refinery station
+      for (let i = 0; i < shuttleVis; i++) {
+        drawHaulerShuttle(i, shuttleVis, cx, cy, baseR, stX, stY, scale, planet);
       }
 
       // Front-half Orbital Smelter satellites
