@@ -16,7 +16,7 @@
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
   <link rel="apple-touch-icon" href="./icon.svg" />
   <link rel="manifest" href="./manifest.json" />
-  <link rel="stylesheet" href="./styles.css?v=1.0.15" />
+  <link rel="stylesheet" href="./styles.css?v=1.0.16" />
 </head>
 <body class="bg-[var(--background)] text-[var(--foreground)] antialiased">
   <div id="app" class="h-full max-w-md mx-auto flex flex-col border-x border-[var(--border)] bg-[var(--background)] relative">
@@ -273,7 +273,7 @@
        - Free Respec so players can test different builds anytime!
     ===================================================================== */
 
-    const APP_VERSION = "1.0.15";
+    const APP_VERSION = "1.0.16";
     const SAVE_VERSION = 7;
     const PANEL_MIN_KEY = "kepler_ui_panel_min";
     // Public Google Form response endpoint (contains NO private credentials or Sheet access).
@@ -1612,8 +1612,8 @@
       state.angelsClaimedTotal = (state.angelsClaimedTotal || 0) + pending;
       state.ascensions = (state.ascensions || 0) + 1;
 
-      // Soft prestige reset: planets, stage, credits, rigs, tech reset
-      // Keeps: Dark Matter, Dark Matter Upgrades, Skill Tree, SP & Lifetime Stats!
+      // Soft prestige reset: planets, stage, credits, rigs, tech, Skill Tree & SP reset
+      // Keeps: Dark Matter, Dark Matter Upgrades & Lifetime Stats!
       state.planetIndex = 0;
       state.stage = 1;
       state.credits = 0;
@@ -1621,6 +1621,10 @@
       state.rigs = getStartingRigs();
       state.upgrades = {};
       state.completedPlanets = {};
+      state.skills = { core: 1 };
+      state.skillPoints = 0;
+      state.totalSkillPoints = 0;
+      selectedSkillId = "tap_1";
       comboEnergy = 0;
       overdriveTimer = 0;
       overdriveCooldown = 0;
@@ -1641,7 +1645,7 @@
       showModal(
         "🌌",
         `Quantum Collapse #${state.ascensions}!`,
-        `You reset to Kepler-9 keeping your Skill Tree, Dark Matter, and Dark Matter Upgrades. Your income multiplier jumped from ${prevMult.toFixed(2)}× to ${newMult.toFixed(2)}×!`,
+        `You reset to Kepler-9 (including your Skill Tree and SP), keeping your Dark Matter and Dark Matter Upgrades. Your income multiplier jumped from ${prevMult.toFixed(2)}× to ${newMult.toFixed(2)}×!`,
         `+${formatNum(pending)} Dark Matter (${formatNum(state.astralAngels)} held)`,
         hasAngelUpgrade("ang_start_drones") ? "Vanguard Fleet deployed 10 free Scout Drones!" : ""
       );
@@ -3903,8 +3907,8 @@
             </div>
 
             <div class="text-xs text-[var(--muted-foreground)] leading-snug">
-              <span class="font-semibold text-[var(--foreground)]">Resets:</span> planets, stage, credits, rigs &amp; tech.<br />
-              <span class="font-semibold text-[var(--success)]">Keeps:</span> all Dark Matter, Dark Matter Upgrades, Skill Tree &amp; stats.
+              <span class="font-semibold text-[var(--foreground)]">Resets:</span> planets, stage, credits, rigs, tech, Skill Tree &amp; SP.<br />
+              <span class="font-semibold text-[var(--success)]">Keeps:</span> all Dark Matter, Dark Matter Upgrades &amp; stats.
             </div>
 
             <button id="ascend-btn" type="button" data-armed="0" ${pending > 0 ? "" : "disabled"}
